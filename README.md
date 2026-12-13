@@ -47,14 +47,25 @@ at native resolution with real quality control.
 
 - Stable-Diffusion replace/outpaint, text-prompt looks, RAW/HEIC, batch (Phase 8).
 
+## Install as an app (Linux / GNOME)
+
+```bash
+./install-desktop.sh            # adds "Image Editor" to your app grid (sets up .venv if needed)
+./install-desktop.sh --remove   # removes it again
+```
+
+`launch.sh` checks the Python environment on every start and rebuilds it with
+`./setup-venv.sh` if it is missing or broken (for example after a system Python
+upgrade), so the app keeps working from the app grid.
+
 ## Run
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python main.py
+./launch.sh          # sets up .venv on first run (incl. the CPU-only AI stack), then starts
 ```
+
+Manual setup is `./setup-venv.sh`: it installs `requirements.txt`, then torch from
+the CPU index and the AI packages with `--no-deps` (their own pins break the install).
 
 ## Test
 

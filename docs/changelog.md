@@ -5,6 +5,26 @@ See [plan.md](plan.md) for the phase roadmap and [analysis.md](analysis.md) for 
 
 ---
 
+## 2026-12-12 — Runs as a desktop app; survives Python upgrades ✅
+
+The app had stopped launching: Ubuntu moved the system Python from 3.12 to 3.14,
+and `.venv` pointed at `/bin/python3.12`, which no longer exists.
+
+- **Rebuilt the venv on Python 3.14** — same stack: PyQt6, opencv-contrib 5.1
+  (ximgproc), torch 2.15 + torchvision CPU, LaMa, SAM, mcp 1.x. Verified: 54 tests
+  pass and a real LaMa erase runs (cached `big-lama.pt`, ~1.3 s on a small image).
+- **`setup-venv.sh`** rebuilds the whole environment in one command, including the
+  non-obvious AI install (torch from the CPU index, AI packages `--no-deps`) and
+  `markdown` for `docs/build_docs.py`.
+- **`launch.sh` heals itself:** if the venv is missing or broken it runs
+  `setup-venv.sh`, with a desktop notification when started from the app grid.
+- **App-grid launcher:** `./install-desktop.sh` (and `--remove`) installs a
+  `.desktop` entry plus a new app icon (`assets/io.github.mnavas.ImageEditor.svg`).
+  `main.py` sets the desktop file name and window icon so GNOME shows the right
+  icon in the dock.
+
+---
+
 ## 2026-09-17 (later) — Styled HTML docs for the site ✅
 
 GitHub Pages served the raw `.md` files unformatted. Added `docs/build_docs.py`
