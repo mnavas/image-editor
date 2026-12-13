@@ -34,10 +34,11 @@ local work, then finish. Small, deliberate moves beat big ones.
 - **HSL**: nudge **Blue** up for skies, ease **Orange/Red** down if skin is too warm,
   lift **Green** for foliage. Keep moves small.
 
-### 5 · Make the subject pop (Selection only)
-- Switch **Adjust → Selection only**, brush over your subject, and nudge **Exposure**
-  and **Clarity** up a little. Keep **Border smoothing** high so it blends. Toggle
-  **Show selection outline** off to judge the result, then **Apply to selection**.
+### 5 · Make the subject pop (Selection)
+- Select your subject (brush **B**, lasso **L**, or a rough selection plus **Select
+  subject**), switch **Adjust → Apply to: Selection**, and nudge **Exposure** and
+  **Clarity** up a little. Keep **Feather** high so it blends. Hide the selection
+  edges (**Ctrl+H**) to judge the result, then **Apply to selection**.
 - This is digital **dodge & burn** — brightening what matters, and (with a second
   selection and lower exposure) darkening what doesn't.
 

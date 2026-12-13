@@ -61,6 +61,39 @@ class EllipseShape:
 
 
 @dataclass
+class RectShape:
+    """Rectangle marquee, normalised (x, y, w, h)."""
+    x: float = 0.25
+    y: float = 0.25
+    w: float = 0.5
+    h: float = 0.5
+    op: str = "add"
+
+    def render(self, h, w, guide=None):
+        m = np.zeros((h, w), np.float32)
+        x0, y0 = int(round(self.x * w)), int(round(self.y * h))
+        x1, y1 = int(round((self.x + self.w) * w)), int(round((self.y + self.h) * h))
+        m[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = 1.0
+        return m
+
+
+@dataclass
+class PolygonShape:
+    """Lasso: a closed polygon of normalised vertices. (Named `vertices`, not
+    `points`, so subject detection doesn't read boundary clicks as "the object
+    is here" prompts the way it does for brush strokes.)"""
+    vertices: list[tuple[float, float]] = field(default_factory=list)
+    op: str = "add"
+
+    def render(self, h, w, guide=None):
+        m = np.zeros((h, w), np.float32)
+        if len(self.vertices) >= 3:
+            pts = np.array([(x * w, y * h) for x, y in self.vertices], np.float32)
+            cv2.fillPoly(m, [np.round(pts).astype(np.int32)], 1.0, cv2.LINE_AA)
+        return m
+
+
+@dataclass
 class LinearGradient:
     # mask ramps 0->1 from p0 to p1 (normalised); perpendicular bands are constant
     x0: float = 0.0
@@ -158,8 +191,11 @@ class Mask:
         m = np.zeros((h, w), np.float32)
         for src in self.sources:
             layer = src.render(h, w, guide)
-            if getattr(src, "op", "add") == "subtract":
+            op = getattr(src, "op", "add")
+            if op == "subtract":
                 m = np.clip(m - layer, 0, 1)
+            elif op == "intersect":
+                m = np.minimum(m, layer)
             else:
                 m = np.clip(m + layer, 0, 1)
 

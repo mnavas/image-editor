@@ -8,6 +8,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
 
 from config import Config
+from widgets import theme
 from widgets.main_window import MainWindow
 
 
@@ -16,9 +17,12 @@ def main():
     # Lets GNOME match the window to its launcher (see install-desktop.sh)
     app.setDesktopFileName("io.github.mnavas.ImageEditor")
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "io.github.mnavas.ImageEditor.svg")))
+    theme.apply(app)
     config = Config.load()
     win = MainWindow(config)
     win.show()
+    if len(sys.argv) > 1:                      # `image-editor photo.jpg`
+        win.open_path(sys.argv[1])
 
     exit_code = app.exec()
     config.save()

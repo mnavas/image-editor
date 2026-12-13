@@ -32,6 +32,58 @@ img{max-width:100%}
 <p>Running record of what has actually been built. Newest first.
 See <a href="plan.html">plan.md</a> for the phase roadmap and <a href="analysis.html">analysis.md</a> for the research.</p>
 <hr />
+<h2 id="2026-12-13-photoshop-style-workspace">2026-12-13 — Photoshop-style workspace ✅</h2>
+<p>The window was one long strip of tabs plus a row of text buttons. Rebuilt it as
+a Photoshop-style workspace (<code>widgets/main_window.py</code> rewritten; the engine,
+command registry, agent bridge and palette are unchanged).</p>
+<ul>
+<li><strong>Dark theme</strong> (<code>widgets/theme.py</code>, Fusion + palette + stylesheet, blue accent).</li>
+<li><strong>Tool bar</strong> on the left with painted icons (<code>widgets/tool_icons.py</code>) and one key
+  per tool: H move, Z zoom, M / Shift+M rectangle / ellipse, L lasso, B selection
+  brush, C crop, J heal, R reshape, plus Place image.</li>
+<li><strong>Tool options bar</strong> that changes with the tool: selection mode (New / Add /
+  Subtract / Intersect), brush size with <code>[</code> <code>]</code>, Select subject / Invert /
+  Deselect / Erase / Remove person; crop Apply / Cancel / rotate; heal size;
+  reshape size, strength, Apply / Reset; zoom buttons.</li>
+<li><strong>New selection tools:</strong> rectangle and ellipse marquee and freehand lasso
+  (<code>RectShape</code>, <code>PolygonShape</code> in <code>core/mask.py</code>, saved in <code>.iedit</code>). Shift adds,
+  Alt subtracts, Shift+Alt intersects; a click deselects. Alt+paint removes with
+  the brush. Select All / Deselect / Inverse; inverted selections now carry into
+  local edits and erases (they used to drop the inversion).</li>
+<li><strong>Heal tool:</strong> paint over a spot or object and it's erased when you let go.</li>
+<li><strong>Canvas:</strong> brush-size ring, marching-ants previews, Space for the hand tool,
+  middle-button pan, zoom tool, Fit / 100 % (of the full-resolution image),
+  drag-and-drop to open, empty-state hint. Menu commands no longer reset the zoom
+  unless the image size changed.</li>
+<li><strong>Panels:</strong> Adjust / Curves / Color / Place tabs with Layers always visible
+  below (top layer first). Sliders show their value (accent when changed) and
+  reset on double-click. Selection-only controls (feather, Apply to selection)
+  appear only in Selection mode, with a hint when there's no selection yet.</li>
+<li><strong>Menus:</strong> File (Open, Open Project, Save Project, Save Image As, Place, Quit),
+  Select and View added around the registry-built Edit / Image / Layer.
+  <code>image-editor photo.jpg</code> opens a file from the command line.</li>
+<li>Tests: <code>tests/test_selection.py</code> (8) and <code>tests/test_workspace.py</code> (13, drives the
+  tools with real mouse events) — 75 pass.</li>
+</ul>
+<hr />
+<h2 id="2026-12-12-runs-as-a-desktop-app-survives-python-upgrades">2026-12-12 — Runs as a desktop app; survives Python upgrades ✅</h2>
+<p>The app had stopped launching: Ubuntu moved the system Python from 3.12 to 3.14,
+and <code>.venv</code> pointed at <code>/bin/python3.12</code>, which no longer exists.</p>
+<ul>
+<li><strong>Rebuilt the venv on Python 3.14</strong> — same stack: PyQt6, opencv-contrib 5.1
+  (ximgproc), torch 2.15 + torchvision CPU, LaMa, SAM, mcp 1.x. Verified: 54 tests
+  pass and a real LaMa erase runs (cached <code>big-lama.pt</code>, ~1.3 s on a small image).</li>
+<li><strong><code>setup-venv.sh</code></strong> rebuilds the whole environment in one command, including the
+  non-obvious AI install (torch from the CPU index, AI packages <code>--no-deps</code>) and
+  <code>markdown</code> for <code>docs/build_docs.py</code>.</li>
+<li><strong><code>launch.sh</code> heals itself:</strong> if the venv is missing or broken it runs
+  <code>setup-venv.sh</code>, with a desktop notification when started from the app grid.</li>
+<li><strong>App-grid launcher:</strong> <code>./install-desktop.sh</code> (and <code>--remove</code>) installs a
+  <code>.desktop</code> entry plus a new app icon (<code>assets/io.github.mnavas.ImageEditor.svg</code>).
+  <code>main.py</code> sets the desktop file name and window icon so GNOME shows the right
+  icon in the dock.</li>
+</ul>
+<hr />
 <h2 id="2026-09-17-later-styled-html-docs-for-the-site">2026-09-17 (later) — Styled HTML docs for the site ✅</h2>
 <p>GitHub Pages served the raw <code>.md</code> files unformatted. Added <code>docs/build_docs.py</code>
 (uses the <code>markdown</code> package) which renders every <code>docs/*.md</code> into a standalone,

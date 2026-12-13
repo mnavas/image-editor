@@ -20,7 +20,7 @@ import numpy as np
 from core import mask as mask_mod
 from core.layers import Layer
 from core.mask import (BrushStroke, EllipseShape, LinearGradient, LuminanceRange,
-                       Mask, RadialGradient, RasterSource)
+                       Mask, PolygonShape, RadialGradient, RasterSource, RectShape)
 
 FORMAT_VERSION = 1
 
@@ -29,6 +29,7 @@ _GEOM_SOURCES = {
     "BrushStroke": BrushStroke, "EllipseShape": EllipseShape,
     "LinearGradient": LinearGradient, "RadialGradient": RadialGradient,
     "LuminanceRange": LuminanceRange,
+    "RectShape": RectShape, "PolygonShape": PolygonShape,
 }
 
 

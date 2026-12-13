@@ -19,7 +19,7 @@ from config import Config
 from core import blend, commands, ops
 from core.document import Document
 from core.layers import Layer
-from core.mask import BrushStroke, Mask, RasterSource
+from core.mask import BrushStroke, EllipseShape, Mask, PolygonShape, RasterSource, RectShape
 
 # the full adjustment set — every one works globally AND on a selection
 GLOBAL_ADJUST_KEYS = ["exposure", "brightness", "contrast", "highlights", "shadows",
@@ -147,7 +147,7 @@ class AppController:
         """The pending selection mask with the CURRENT feather / edge settings."""
         if self.pending_mask is None or self.pending_mask.is_empty():
             return None
-        return Mask(sources=list(self.pending_mask.sources),
+        return Mask(sources=list(self.pending_mask.sources), invert=self.pending_mask.invert,
                     feather=self.local_feather, edge_aware=self.local_edge_aware)
 
     def render(self, full: bool = False) -> np.ndarray:
@@ -288,7 +288,7 @@ class AppController:
         recipe = self._full_recipe(self.local, self.local_curves, lum_contrast=True)
         if not recipe or self.pending_mask is None or self.pending_mask.is_empty():
             return False
-        mask = Mask(sources=list(self.pending_mask.sources),
+        mask = Mask(sources=list(self.pending_mask.sources), invert=self.pending_mask.invert,
                     feather=self.local_feather, edge_aware=self.local_edge_aware)
         self.doc.add_layer(Layer(kind="adjust_set", name="Local adjust",
                                  params={"recipe": recipe}, mask=mask))
@@ -299,10 +299,14 @@ class AppController:
 
     # --- brush selection ---------------------------------------------------
 
-    def brush_start(self, x, y):
-        self._stroke = BrushStroke(points=[(x, y)], radius=self.brush_radius)
+    def brush_start(self, x, y, op: str = "add"):
+        """Start a selection-brush stroke. op: "add" | "subtract" (Alt)."""
         if self.pending_mask is None:
+            if op == "subtract":
+                self._stroke = None
+                return                       # nothing to subtract from
             self.pending_mask = Mask(feather=0.01, edge_aware=False)
+        self._stroke = BrushStroke(points=[(x, y)], radius=self.brush_radius, op=op)
         self.pending_mask.sources.append(self._stroke)
 
     def brush_point(self, x, y):
@@ -315,6 +319,66 @@ class AppController:
     def clear_selection(self):
         self.pending_mask = None
         self._stroke = None
+
+    def select_shape(self, kind: str, geom, mode: str = "new") -> bool:
+        """Marquee / lasso selection.
+
+        kind: "rect" (geom = x, y, w, h), "ellipse" (geom = x, y, w, h of its
+        bounding box) or "lasso" (geom = list of (x, y) vertices); all
+        normalised. mode: "new" replaces the selection, "add" (Shift),
+        "subtract" (Alt) or "intersect" (Shift+Alt) combine with it.
+        """
+        if self.doc is None:
+            return False
+        if kind == "rect":
+            x, y, w, h = geom
+            if w <= 0 or h <= 0:
+                return False
+            src = RectShape(x, y, w, h)
+        elif kind == "ellipse":
+            x, y, w, h = geom
+            if w <= 0 or h <= 0:
+                return False
+            src = EllipseShape(cx=x + w / 2, cy=y + h / 2, rx=w / 2, ry=h / 2)
+        elif kind == "lasso":
+            if len(geom) < 3:
+                return False
+            src = PolygonShape(vertices=[(float(a), float(b)) for a, b in geom])
+        else:
+            raise ValueError(kind)
+        has = self.pending_mask is not None and not self.pending_mask.is_empty()
+        if mode == "new" or not has:
+            if mode in ("subtract", "intersect") and not has:
+                return False
+            self.pending_mask = Mask(sources=[src])
+            return True
+        src.op = "add" if mode == "add" else mode
+        if self.pending_mask.invert:
+            # bake the inversion in so the new shape combines with what's visible
+            self.pending_mask = Mask(sources=[RasterSource(self._selection_raster())])
+            src.op = "add" if mode == "add" else mode
+        self.pending_mask.sources.append(src)
+        return True
+
+    def _selection_raster(self) -> np.ndarray:
+        """The current selection as a pixel mask at preview resolution."""
+        base = self.doc.render(self.proxy_scale())
+        return self.pending_mask.resolve(base.shape[0], base.shape[1], guide=base)
+
+    def select_all(self) -> bool:
+        if self.doc is None:
+            return False
+        self.pending_mask = Mask(sources=[RectShape(0.0, 0.0, 1.0, 1.0)])
+        return True
+
+    def invert_selection(self) -> bool:
+        if self.pending_mask is None or self.pending_mask.is_empty():
+            return False
+        self.pending_mask.invert = not self.pending_mask.invert
+        return True
+
+    def has_selection(self) -> bool:
+        return self.pending_mask is not None and not self.pending_mask.is_empty()
 
     # --- committing edits (undoable layers) --------------------------------
 
@@ -329,7 +393,7 @@ class AppController:
         """Add a heal layer that removes the brushed region."""
         if self.pending_mask is None or self.pending_mask.is_empty():
             return False
-        mask = Mask(sources=list(self.pending_mask.sources),
+        mask = Mask(sources=list(self.pending_mask.sources), invert=self.pending_mask.invert,
                     feather=0.006, edge_aware=False)
         self.doc.add_layer(Layer(kind="heal", name="Erase",
                                  params={"engine": "auto"}, mask=mask))
@@ -367,6 +431,8 @@ class AppController:
         for src in self.pending_mask.sources:
             for (nx, ny) in getattr(src, "points", []):
                 points.append((nx * w, ny * h))
+        if not points:                                 # marquee / lasso: no strokes —
+            points = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)]   # aim at the middle
         if len(points) > 24:                           # subsample to keep prompt small
             step = len(points) // 24
             points = points[::step]

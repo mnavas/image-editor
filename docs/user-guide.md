@@ -23,26 +23,77 @@ delete, or undo, and the original pixels are never thrown away.
 
 ---
 
+## The workspace
+
+The window is laid out like Photoshop, in a dark theme:
+
+- **Tools** down the left side, one key each (hover a tool to see its key and how
+  to use it).
+- The **tool options bar** across the top changes with the tool: selection mode,
+  brush size, Apply / Cancel and so on.
+- The **panels** on the right: **Adjust / Curves / Color / Place** tabs, with
+  **Layers** always visible underneath.
+- The **status bar** shows tips for the current tool, the image's full size in
+  pixels and the zoom level.
+
+| Key | Tool |
+|---|---|
+| H | **Move / pan**. Hold **Space** to pan from any tool; the middle mouse button works too |
+| Z | **Zoom**: click to zoom in, Alt+click to zoom out |
+| M | **Rectangle select** (Shift+M: **ellipse**) |
+| L | **Lasso**: draw around an area freehand |
+| B | **Selection brush**: paint to select, Alt+paint to remove |
+| C | **Crop**: drag, then Enter to apply or Esc to cancel |
+| J | **Heal**: paint over a spot or object; it's removed when you let go |
+| R | **Reshape** (liquify) |
+
+**[** and **]** change the brush size. **Ctrl+0** fits the image on screen,
+**Ctrl+1** shows it at 100 % (one screen pixel per image pixel), **Ctrl+= / Ctrl+−**
+zoom, and the mouse wheel zooms where you point. **Ctrl+K** opens the command
+palette.
+
+---
+
 ## Opening & Saving
 
-- **Open** — pick a photo (JPEG, PNG, TIFF, BMP, WEBP). Paths with accents, ñ, or
-  non-Latin characters work on every platform.
-- **Save As** — renders the full-resolution result. JPEG saves at your configured
+- **Open** (Ctrl+O) — pick a photo (JPEG, PNG, TIFF, BMP, WEBP), or drag one onto
+  the window. Paths with accents, ñ, or non-Latin characters work on every platform.
+- **Save Image As** (Ctrl+Shift+S) — renders the full-resolution result. JPEG saves at your configured
   quality; PNG/TIFF are lossless.
-- **Save Project / Open Project** (`.iedit`) — stores the whole edit (layers, masks,
+- **Save Project** (Ctrl+S) / **Open Project** (`.iedit`) — stores the whole edit (layers, masks,
   adjustments, curves) next to the source image so you can reopen and refine it.
-- **Zoom** with the mouse wheel, **pan** by dragging with the Move tool,
-  double-click to reset.
+
+---
+
+## Selections
+
+Pick a selection tool — **rectangle (M)**, **ellipse (Shift+M)**, **lasso (L)** or
+**brush (B)** — and draw. The selection shows as a dashed outline.
+
+- **Combine selections:** hold **Shift** to add, **Alt** to subtract, or
+  **Shift+Alt** to keep only the overlap — or choose **New / Add / Subtract /
+  Intersect** in the options bar. A single click with the rectangle, ellipse or
+  lasso deselects.
+- **Select menu:** **All** (Ctrl+A), **Deselect** (Ctrl+D), **Inverse**
+  (Ctrl+Shift+I), **Subject** (AI: refines a rough selection to the exact object).
+- **View → Show Selection Edges** (Ctrl+H) hides the outline to judge the result
+  without losing the selection.
+
+A selection is used by the Adjust and Curves panels in **Selection** mode, by
+**Erase selection** (Delete) and by **Remove person**.
 
 ---
 
 ## Adjust — whole image or a selection
 
-The **Adjust** tab has two modes, toggled at the top:
+The **Adjust** panel has two modes, toggled at the top (**Apply to**):
 
 - **Whole image** — the sliders affect everything.
-- **Selection only** — brush a region with the 🖌 tool, and the sliders affect just
-  that area, blended so it doesn't look edited.
+- **Selection** — make a selection first, and the sliders affect just that area,
+  blended so it doesn't look edited.
+
+Each slider shows its value (blue once it's changed); **double-click a slider to
+reset it**, or use **Reset all**.
 
 Adjustments: **Exposure, Brightness, Contrast, Highlights, Shadows, Saturation,
 Vibrance, Temperature, Tint, Clarity, Texture, Dehaze, Sharpen**. (Local contrast is
@@ -51,15 +102,13 @@ applied to luminance only, so a boosted region keeps its natural colour.)
 - **Clarity** adds midtone punch and dimension; **Texture** brings out fine detail;
   **Dehaze** cuts atmospheric flatness; **Sharpen** is an unsharp-mask — use it last.
 
-### Border smoothing
+### Selection edge
 
-When editing a selection, the **Border smoothing (feather)** slider controls how
-softly the edit fades at the edge, and **Snap border to edges** makes the boundary
+In Selection mode, the **Feather** slider controls how softly the edit fades at the
+edge, and **Snap the edge to the image** makes the boundary
 follow real edges in the photo (e.g. stop at the horizon). Together they make a
 local edit invisible.
 
-- **Show selection outline** — toggle the outline off to judge the clean result
-  without losing the selection, then back on to keep refining.
 - **Apply to selection** bakes the current sliders (and curves) into one layer.
 
 ### Film & camera looks
@@ -74,7 +123,7 @@ and 20 Fujifilm-inspired film simulations.
 
 The **Curves** tab is a draggable tone curve — click to add a point, drag to shape,
 right-click to remove. An S-curve adds contrast; per-channel **R / G / B** shifts
-colour. Curves follow the Adjust tab's Whole image / Selection target, and can be
+colour. Curves follow the Adjust panel's Whole image / Selection target, and can be
 **applied to a selection** just like the sliders.
 
 ---
@@ -103,26 +152,30 @@ together into a professional-looking edit.
 
 ### Erase distractions / a person 🩹 🧍
 
-1. Switch to **Selection only** and brush over what you want gone.
-2. **Erase selection** removes it — a small blemish uses fast classical inpainting;
+The quickest way is the **Heal** tool (J): paint over the spot or object and it's
+filled in when you let go. Or:
+
+1. Select what you want gone with any selection tool.
+2. **Erase selection** (Delete) removes it — a small blemish uses fast classical inpainting;
    a larger object uses **LaMa AI**, which fills the background convincingly and
    colour-matches it. (LaMa is an optional install; see the install guide.)
-3. To remove a **person**, brush roughly over them and press **🧍 Remove person** —
-   **SAM** cuts them out precisely, then LaMa fills the gap. **🎯 Select subject**
-   just refines a rough brush to the exact object.
+3. To remove a **person**, select roughly over them and press **Remove person** in
+   the options bar — **SAM** cuts them out precisely, then LaMa fills the gap.
+   **Select subject** just refines a rough selection to the exact object.
 
 AI steps run on a background thread, so the window stays responsive.
 
 ### Reshape / slim 🫳
 
-The **Reshape** tab is a liquify push-brush. Turn on the **Reshape brush**, set the
-**Brush size** and **Strength**, then drag on the image — for slimming, drag a body
-edge inward. **Apply** keeps it (undoable). It's non-destructive: a smooth warp
+The **Reshape** tool (R) is a liquify push-brush. Set the **Size** and **Strength**
+in the options bar, then drag on the image — for slimming, drag a body edge inward.
+**Apply** (or Enter) keeps it (undoable); **Reset** (or Esc) drops it. It's non-destructive: a smooth warp
 field is stored, not baked pixels.
 
-### Insert / paste an image 📎
+### Place an image 📎
 
-The **Paste** tab composites another image into your photo. **Insert image** (a
+**Place image** (Ctrl+Shift+P, or the last button in the tool bar) composites
+another image into your photo, and the **Place** panel controls it. Choose an image (a
 cutout PNG's transparency is used as the shape), then set Position and Size. It's
 **Poisson-blended** and **colour-matched** to the surroundings so it belongs in the
 scene. **Mixed clone** preserves destination texture over busy backgrounds.
@@ -131,20 +184,22 @@ scene. **Mixed clone** preserves destination texture over busy backgrounds.
 
 ## Crop & Rotate
 
-From the toolbar: **Crop** draws a rectangle (drag, then **Apply Crop**), and
-**⟲ / ⟳** rotate 90°. Crops compose and follow rotation, so the frame never
+Pick the **Crop** tool (C) and drag a rectangle, then press **Enter** (or **Apply
+crop**); **Esc** cancels and **Undo all cropping** returns to the full frame.
+**⟲ / ⟳ 90°** in the crop options (or the Image menu) rotate. Crops compose and follow rotation, so the frame never
 desyncs.
 
 ---
 
 ## Layers
 
-The **Layers** tab lists every committed local edit — a local adjustment, an erase,
-a reshape, a paste. For each you can toggle **visibility**, change **opacity**, or
-**delete** it. Whole-image sliders, curves, and the film look apply on top and
+The **Layers** panel (always visible, bottom right) lists every committed edit —
+a local adjustment, an erase, a reshape, a placed image — with the **newest on
+top**, above the Background photo. Tick a layer to show or hide it, select it to
+change its **opacity**, or delete it with 🗑. Whole-image sliders, curves, and the film look apply on top and
 aren't listed here.
 
-**Undo / Redo** (toolbar) step through your edits.
+**Undo / Redo** (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits.
 
 ---
 

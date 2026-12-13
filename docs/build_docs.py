@@ -26,6 +26,7 @@ NAV = [
     ("analysis.html", "Analysis", "analysis.html"),
     ("plan.html", "Plan", "plan.html"),
     ("changelog.html", "Changelog", "changelog.html"),
+    ("developer", "Developer", "https://mnavas.github.io/"),   # portfolio, on every page
 ]
 
 STYLE = """

@@ -46,25 +46,100 @@ final image at native resolution with real quality control.</p>
 <p>Everything is non-destructive: your edits stack as layers you can hide, re-opacity,
 delete, or undo, and the original pixels are never thrown away.</p>
 <hr />
+<h2 id="the-workspace">The workspace</h2>
+<p>The window is laid out like Photoshop, in a dark theme:</p>
+<ul>
+<li><strong>Tools</strong> down the left side, one key each (hover a tool to see its key and how
+  to use it).</li>
+<li>The <strong>tool options bar</strong> across the top changes with the tool: selection mode,
+  brush size, Apply / Cancel and so on.</li>
+<li>The <strong>panels</strong> on the right: <strong>Adjust / Curves / Color / Place</strong> tabs, with
+  <strong>Layers</strong> always visible underneath.</li>
+<li>The <strong>status bar</strong> shows tips for the current tool, the image's full size in
+  pixels and the zoom level.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H</td>
+<td><strong>Move / pan</strong>. Hold <strong>Space</strong> to pan from any tool; the middle mouse button works too</td>
+</tr>
+<tr>
+<td>Z</td>
+<td><strong>Zoom</strong>: click to zoom in, Alt+click to zoom out</td>
+</tr>
+<tr>
+<td>M</td>
+<td><strong>Rectangle select</strong> (Shift+M: <strong>ellipse</strong>)</td>
+</tr>
+<tr>
+<td>L</td>
+<td><strong>Lasso</strong>: draw around an area freehand</td>
+</tr>
+<tr>
+<td>B</td>
+<td><strong>Selection brush</strong>: paint to select, Alt+paint to remove</td>
+</tr>
+<tr>
+<td>C</td>
+<td><strong>Crop</strong>: drag, then Enter to apply or Esc to cancel</td>
+</tr>
+<tr>
+<td>J</td>
+<td><strong>Heal</strong>: paint over a spot or object; it's removed when you let go</td>
+</tr>
+<tr>
+<td>R</td>
+<td><strong>Reshape</strong> (liquify)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>[</strong> and <strong>]</strong> change the brush size. <strong>Ctrl+0</strong> fits the image on screen,
+<strong>Ctrl+1</strong> shows it at 100 % (one screen pixel per image pixel), <strong>Ctrl+= / Ctrl+−</strong>
+zoom, and the mouse wheel zooms where you point. <strong>Ctrl+K</strong> opens the command
+palette.</p>
+<hr />
 <h2 id="opening-saving">Opening &amp; Saving</h2>
 <ul>
-<li><strong>Open</strong> — pick a photo (JPEG, PNG, TIFF, BMP, WEBP). Paths with accents, ñ, or
-  non-Latin characters work on every platform.</li>
-<li><strong>Save As</strong> — renders the full-resolution result. JPEG saves at your configured
+<li><strong>Open</strong> (Ctrl+O) — pick a photo (JPEG, PNG, TIFF, BMP, WEBP), or drag one onto
+  the window. Paths with accents, ñ, or non-Latin characters work on every platform.</li>
+<li><strong>Save Image As</strong> (Ctrl+Shift+S) — renders the full-resolution result. JPEG saves at your configured
   quality; PNG/TIFF are lossless.</li>
-<li><strong>Save Project / Open Project</strong> (<code>.iedit</code>) — stores the whole edit (layers, masks,
+<li><strong>Save Project</strong> (Ctrl+S) / <strong>Open Project</strong> (<code>.iedit</code>) — stores the whole edit (layers, masks,
   adjustments, curves) next to the source image so you can reopen and refine it.</li>
-<li><strong>Zoom</strong> with the mouse wheel, <strong>pan</strong> by dragging with the Move tool,
-  double-click to reset.</li>
 </ul>
 <hr />
+<h2 id="selections">Selections</h2>
+<p>Pick a selection tool — <strong>rectangle (M)</strong>, <strong>ellipse (Shift+M)</strong>, <strong>lasso (L)</strong> or
+<strong>brush (B)</strong> — and draw. The selection shows as a dashed outline.</p>
+<ul>
+<li><strong>Combine selections:</strong> hold <strong>Shift</strong> to add, <strong>Alt</strong> to subtract, or
+  <strong>Shift+Alt</strong> to keep only the overlap — or choose <strong>New / Add / Subtract /
+  Intersect</strong> in the options bar. A single click with the rectangle, ellipse or
+  lasso deselects.</li>
+<li><strong>Select menu:</strong> <strong>All</strong> (Ctrl+A), <strong>Deselect</strong> (Ctrl+D), <strong>Inverse</strong>
+  (Ctrl+Shift+I), <strong>Subject</strong> (AI: refines a rough selection to the exact object).</li>
+<li><strong>View → Show Selection Edges</strong> (Ctrl+H) hides the outline to judge the result
+  without losing the selection.</li>
+</ul>
+<p>A selection is used by the Adjust and Curves panels in <strong>Selection</strong> mode, by
+<strong>Erase selection</strong> (Delete) and by <strong>Remove person</strong>.</p>
+<hr />
 <h2 id="adjust-whole-image-or-a-selection">Adjust — whole image or a selection</h2>
-<p>The <strong>Adjust</strong> tab has two modes, toggled at the top:</p>
+<p>The <strong>Adjust</strong> panel has two modes, toggled at the top (<strong>Apply to</strong>):</p>
 <ul>
 <li><strong>Whole image</strong> — the sliders affect everything.</li>
-<li><strong>Selection only</strong> — brush a region with the 🖌 tool, and the sliders affect just
-  that area, blended so it doesn't look edited.</li>
+<li><strong>Selection</strong> — make a selection first, and the sliders affect just that area,
+  blended so it doesn't look edited.</li>
 </ul>
+<p>Each slider shows its value (blue once it's changed); <strong>double-click a slider to
+reset it</strong>, or use <strong>Reset all</strong>.</p>
 <p>Adjustments: <strong>Exposure, Brightness, Contrast, Highlights, Shadows, Saturation,
 Vibrance, Temperature, Tint, Clarity, Texture, Dehaze, Sharpen</strong>. (Local contrast is
 applied to luminance only, so a boosted region keeps its natural colour.)</p>
@@ -72,14 +147,12 @@ applied to luminance only, so a boosted region keeps its natural colour.)</p>
 <li><strong>Clarity</strong> adds midtone punch and dimension; <strong>Texture</strong> brings out fine detail;
   <strong>Dehaze</strong> cuts atmospheric flatness; <strong>Sharpen</strong> is an unsharp-mask — use it last.</li>
 </ul>
-<h3 id="border-smoothing">Border smoothing</h3>
-<p>When editing a selection, the <strong>Border smoothing (feather)</strong> slider controls how
-softly the edit fades at the edge, and <strong>Snap border to edges</strong> makes the boundary
+<h3 id="selection-edge">Selection edge</h3>
+<p>In Selection mode, the <strong>Feather</strong> slider controls how softly the edit fades at the
+edge, and <strong>Snap the edge to the image</strong> makes the boundary
 follow real edges in the photo (e.g. stop at the horizon). Together they make a
 local edit invisible.</p>
 <ul>
-<li><strong>Show selection outline</strong> — toggle the outline off to judge the clean result
-  without losing the selection, then back on to keep refining.</li>
 <li><strong>Apply to selection</strong> bakes the current sliders (and curves) into one layer.</li>
 </ul>
 <h3 id="film-camera-looks">Film &amp; camera looks</h3>
@@ -90,7 +163,7 @@ and 20 Fujifilm-inspired film simulations.</p>
 <h2 id="curves">Curves</h2>
 <p>The <strong>Curves</strong> tab is a draggable tone curve — click to add a point, drag to shape,
 right-click to remove. An S-curve adds contrast; per-channel <strong>R / G / B</strong> shifts
-colour. Curves follow the Adjust tab's Whole image / Selection target, and can be
+colour. Curves follow the Adjust panel's Whole image / Selection target, and can be
 <strong>applied to a selection</strong> just like the sliders.</p>
 <hr />
 <h2 id="colour-grading-the-color-tab">Colour grading (the Color tab)</h2>
@@ -111,38 +184,43 @@ together into a professional-looking edit.</p>
 <hr />
 <h2 id="retouch">Retouch</h2>
 <h3 id="erase-distractions-a-person">Erase distractions / a person 🩹 🧍</h3>
+<p>The quickest way is the <strong>Heal</strong> tool (J): paint over the spot or object and it's
+filled in when you let go. Or:</p>
 <ol>
-<li>Switch to <strong>Selection only</strong> and brush over what you want gone.</li>
-<li><strong>Erase selection</strong> removes it — a small blemish uses fast classical inpainting;
+<li>Select what you want gone with any selection tool.</li>
+<li><strong>Erase selection</strong> (Delete) removes it — a small blemish uses fast classical inpainting;
    a larger object uses <strong>LaMa AI</strong>, which fills the background convincingly and
    colour-matches it. (LaMa is an optional install; see the install guide.)</li>
-<li>To remove a <strong>person</strong>, brush roughly over them and press <strong>🧍 Remove person</strong> —
-   <strong>SAM</strong> cuts them out precisely, then LaMa fills the gap. <strong>🎯 Select subject</strong>
-   just refines a rough brush to the exact object.</li>
+<li>To remove a <strong>person</strong>, select roughly over them and press <strong>Remove person</strong> in
+   the options bar — <strong>SAM</strong> cuts them out precisely, then LaMa fills the gap.
+   <strong>Select subject</strong> just refines a rough selection to the exact object.</li>
 </ol>
 <p>AI steps run on a background thread, so the window stays responsive.</p>
 <h3 id="reshape-slim">Reshape / slim 🫳</h3>
-<p>The <strong>Reshape</strong> tab is a liquify push-brush. Turn on the <strong>Reshape brush</strong>, set the
-<strong>Brush size</strong> and <strong>Strength</strong>, then drag on the image — for slimming, drag a body
-edge inward. <strong>Apply</strong> keeps it (undoable). It's non-destructive: a smooth warp
+<p>The <strong>Reshape</strong> tool (R) is a liquify push-brush. Set the <strong>Size</strong> and <strong>Strength</strong>
+in the options bar, then drag on the image — for slimming, drag a body edge inward.
+<strong>Apply</strong> (or Enter) keeps it (undoable); <strong>Reset</strong> (or Esc) drops it. It's non-destructive: a smooth warp
 field is stored, not baked pixels.</p>
-<h3 id="insert-paste-an-image">Insert / paste an image 📎</h3>
-<p>The <strong>Paste</strong> tab composites another image into your photo. <strong>Insert image</strong> (a
+<h3 id="place-an-image">Place an image 📎</h3>
+<p><strong>Place image</strong> (Ctrl+Shift+P, or the last button in the tool bar) composites
+another image into your photo, and the <strong>Place</strong> panel controls it. Choose an image (a
 cutout PNG's transparency is used as the shape), then set Position and Size. It's
 <strong>Poisson-blended</strong> and <strong>colour-matched</strong> to the surroundings so it belongs in the
 scene. <strong>Mixed clone</strong> preserves destination texture over busy backgrounds.</p>
 <hr />
 <h2 id="crop-rotate">Crop &amp; Rotate</h2>
-<p>From the toolbar: <strong>Crop</strong> draws a rectangle (drag, then <strong>Apply Crop</strong>), and
-<strong>⟲ / ⟳</strong> rotate 90°. Crops compose and follow rotation, so the frame never
+<p>Pick the <strong>Crop</strong> tool (C) and drag a rectangle, then press <strong>Enter</strong> (or <strong>Apply
+crop</strong>); <strong>Esc</strong> cancels and <strong>Undo all cropping</strong> returns to the full frame.
+<strong>⟲ / ⟳ 90°</strong> in the crop options (or the Image menu) rotate. Crops compose and follow rotation, so the frame never
 desyncs.</p>
 <hr />
 <h2 id="layers">Layers</h2>
-<p>The <strong>Layers</strong> tab lists every committed local edit — a local adjustment, an erase,
-a reshape, a paste. For each you can toggle <strong>visibility</strong>, change <strong>opacity</strong>, or
-<strong>delete</strong> it. Whole-image sliders, curves, and the film look apply on top and
+<p>The <strong>Layers</strong> panel (always visible, bottom right) lists every committed edit —
+a local adjustment, an erase, a reshape, a placed image — with the <strong>newest on
+top</strong>, above the Background photo. Tick a layer to show or hide it, select it to
+change its <strong>opacity</strong>, or delete it with 🗑. Whole-image sliders, curves, and the film look apply on top and
 aren't listed here.</p>
-<p><strong>Undo / Redo</strong> (toolbar) step through your edits.</p>
+<p><strong>Undo / Redo</strong> (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits.</p>
 <hr />
 <h2 id="tips">Tips</h2>
 <ul>

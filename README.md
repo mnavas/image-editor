@@ -12,9 +12,35 @@ at native resolution with real quality control.
 > roadmap, [docs/changelog.md](docs/changelog.md) for what's done, and
 > [docs/analysis.md](docs/analysis.md) for the feature research.
 
+## Workspace
+
+A Photoshop-style layout in a dark theme: **tools on the left** with one key
+each, a **tool options bar** on top that changes with the tool, the image in the
+middle, **panels on the right** (Adjust / Curves / Color / Place) with **Layers**
+always visible underneath, and a **status bar** with the zoom level and image size.
+
+| Key | Tool | | Key | Shortcut |
+|---|---|---|---|---|
+| H | Move / pan (or hold **Space** in any tool) | | Ctrl+A / Ctrl+D | Select all / deselect |
+| Z | Zoom (Alt+click zooms out) | | Ctrl+Shift+I | Invert selection |
+| M | Rectangle select | | Delete | Erase the selection (AI fill) |
+| Shift+M | Ellipse select | | [ / ] | Brush size |
+| L | Lasso select | | Ctrl+0 / Ctrl+1 | Fit / 100 % |
+| B | Selection brush (Alt+paint removes) | | Ctrl+= / Ctrl+− | Zoom in / out |
+| C | Crop (Enter applies, Esc cancels) | | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| J | Heal: paint over something to remove it | | Ctrl+S | Save project (.iedit) |
+| R | Reshape (liquify) | | Ctrl+Shift+S | Save image at full resolution |
+| Ctrl+Shift+P | Place another image | | Ctrl+K | Command palette |
+
+While drawing a selection, **Shift** adds, **Alt** subtracts and **Shift+Alt**
+intersects (or pick New / Add / Subtract / Intersect in the options bar). Drag an
+image onto the window to open it; the middle mouse button pans in any tool.
+
 ## What works now
 
-- Open / zoom / pan; **Save As at full resolution** (JPEG quality / PNG control).
+- Open (or drop a file) / zoom / pan; **Save As at full resolution** (JPEG quality / PNG control).
+- **Selections:** rectangle, ellipse, lasso and brush, combinable (add / subtract /
+  intersect), select all, invert, and AI **Select subject**.
 - Adjustments (whole image **or** brushed selection): exposure, brightness,
   contrast, highlights, shadows, saturation, vibrance, temperature, tint,
   **clarity, texture, dehaze, sharpen**.
@@ -25,19 +51,21 @@ at native resolution with real quality control.
 - 30 looks: camera profiles (standard, vivid, neutral, faithful, flat, landscape,
   portrait, monochrome) + high/low-contrast presets + 20 Fujifilm-inspired film sims.
 - **Crop** (composes, follows rotation) and **rotate** ⟲ / ⟳.
-- 🖌 brush a selection → apply adjustments to **only that region**, with a
+- Make a selection → apply adjustments to **only that region**, with a
   **border-smoothing (feather)** control and edge-aware masking so it blends; the
   selection shows as an outline (not an obscuring fill) with a live preview.
 - 🧍 **Remove person** — brush roughly over someone, and SAM segments them
   precisely, then LaMa fills the background. 🎯 **Select subject** refines a rough
   brush to the exact object for erasing or local adjustment. (Optional install.)
 - 🩹 **Erase** objects/people — LaMa AI fills the background (runs off the UI thread),
-  classical inpainting for small blemishes; auto colour-match.
+  classical inpainting for small blemishes; auto colour-match. The **Heal** tool (J)
+  does it in one step: paint over the spot and it's gone when you let go.
 - 📎 **Insert / paste** another image — Poisson-blended and colour-matched so it
   belongs in the scene (cutout PNG transparency supported).
 - 🫳 **Reshape / liquify** — a push brush to slim or reshape a body/object; drag an
   edge inward. Non-destructive (stored as a warp field).
-- **Layers panel** — see, hide, re-opacity, and delete every committed local edit.
+- **Layers panel** — top layer first, like Photoshop: see, hide, re-opacity, and
+  delete every committed edit.
 - **Save/Open Project (`.iedit`)** — reopen an edit later and keep tweaking
   (non-destructive; the exported image stays a separate flat file).
 - Local contrast is **luminance-only**, so a boosted region keeps its natural colour.

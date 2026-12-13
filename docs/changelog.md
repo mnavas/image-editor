@@ -5,6 +5,42 @@ See [plan.md](plan.md) for the phase roadmap and [analysis.md](analysis.md) for 
 
 ---
 
+## 2026-12-13 — Photoshop-style workspace ✅
+
+The window was one long strip of tabs plus a row of text buttons. Rebuilt it as
+a Photoshop-style workspace (`widgets/main_window.py` rewritten; the engine,
+command registry, agent bridge and palette are unchanged).
+
+- **Dark theme** (`widgets/theme.py`, Fusion + palette + stylesheet, blue accent).
+- **Tool bar** on the left with painted icons (`widgets/tool_icons.py`) and one key
+  per tool: H move, Z zoom, M / Shift+M rectangle / ellipse, L lasso, B selection
+  brush, C crop, J heal, R reshape, plus Place image.
+- **Tool options bar** that changes with the tool: selection mode (New / Add /
+  Subtract / Intersect), brush size with `[` `]`, Select subject / Invert /
+  Deselect / Erase / Remove person; crop Apply / Cancel / rotate; heal size;
+  reshape size, strength, Apply / Reset; zoom buttons.
+- **New selection tools:** rectangle and ellipse marquee and freehand lasso
+  (`RectShape`, `PolygonShape` in `core/mask.py`, saved in `.iedit`). Shift adds,
+  Alt subtracts, Shift+Alt intersects; a click deselects. Alt+paint removes with
+  the brush. Select All / Deselect / Inverse; inverted selections now carry into
+  local edits and erases (they used to drop the inversion).
+- **Heal tool:** paint over a spot or object and it's erased when you let go.
+- **Canvas:** brush-size ring, marching-ants previews, Space for the hand tool,
+  middle-button pan, zoom tool, Fit / 100 % (of the full-resolution image),
+  drag-and-drop to open, empty-state hint. Menu commands no longer reset the zoom
+  unless the image size changed.
+- **Panels:** Adjust / Curves / Color / Place tabs with Layers always visible
+  below (top layer first). Sliders show their value (accent when changed) and
+  reset on double-click. Selection-only controls (feather, Apply to selection)
+  appear only in Selection mode, with a hint when there's no selection yet.
+- **Menus:** File (Open, Open Project, Save Project, Save Image As, Place, Quit),
+  Select and View added around the registry-built Edit / Image / Layer.
+  `image-editor photo.jpg` opens a file from the command line.
+- Tests: `tests/test_selection.py` (8) and `tests/test_workspace.py` (13, drives the
+  tools with real mouse events) — 75 pass.
+
+---
+
 ## 2026-12-12 — Runs as a desktop app; survives Python upgrades ✅
 
 The app had stopped launching: Ubuntu moved the system Python from 3.12 to 3.14,
