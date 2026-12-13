@@ -179,6 +179,6 @@ inpainting (fine for small blemishes) and *Remove person* is unavailable.
 
 **Open** a photo, then edit non-destructively:
 adjust, draw a selection to edit part of the image, erase distractions, reshape,
-or paste something in. **Save As** always renders at full resolution; **Save
+or paste something in. **Export** always renders at full resolution; **Save
 Project** (`.iedit`) lets you reopen and keep editing later. See
 [user-guide.md](user-guide.md) for the full workflow.

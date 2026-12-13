@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
     QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
-    QSlider, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QToolBar, QToolButton,
+    QMenu, QSlider, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QToolBar, QToolButton,
     QVBoxLayout, QWidget,
 )
 
@@ -32,6 +32,8 @@ from widgets.agent_toast import AgentToast
 from widgets.canvas import Canvas
 from widgets.command_palette import CommandPalette
 from widgets.curve_editor import CurveEditor
+from widgets.export_dialog import ExportDialog
+from widgets.histogram import Histogram
 
 # The native OS file dialog matches globs case-sensitively, so plain "*.jpg" hides
 # ".JPG" and folders look empty. List both cases.
@@ -193,6 +195,14 @@ class MainWindow(QMainWindow):
         self.canvas.shape_drawn.connect(self._shape_drawn)
         self.canvas.zoom_changed.connect(self._on_zoom_changed)
         self.canvas.file_dropped.connect(self._open_dropped)
+        self.canvas.detail_wanted.connect(lambda _g: self._detail_timer.start())
+        self._detail_worker = None
+        self._detail_again = False
+        self._full_cache = None                 # (canvas generation, full-res render)
+        self._detail_timer = QTimer(self)
+        self._detail_timer.setSingleShot(True)
+        self._detail_timer.setInterval(350)     # wait for zooming / editing to pause
+        self._detail_timer.timeout.connect(self._render_detail)
 
         split = QSplitter(Qt.Orientation.Horizontal)
         split.setChildrenCollapsible(False)
@@ -257,6 +267,12 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         if self._control is not None:
             self._control.close()
+        # let background renders finish: Qt aborts if a running thread is destroyed
+        self._detail_timer.stop()
+        self._preview_timer.stop()
+        for w in (self._detail_worker, self._worker):
+            if w is not None and w.isRunning():
+                w.wait()
         super().closeEvent(event)
 
     # ======================================================================
@@ -451,13 +467,27 @@ class MainWindow(QMainWindow):
         split.setChildrenCollapsible(False)
         split.setMinimumWidth(300)
         split.setMaximumWidth(420)
+        top = QWidget()
+        tv = QVBoxLayout(top)
+        tv.setContentsMargins(0, 0, 0, 0)
+        tv.setSpacing(0)
+        hw = QWidget()
+        hl = QVBoxLayout(hw)
+        hl.setContentsMargins(10, 8, 10, 6)
+        self.histogram = Histogram()
+        hl.addWidget(self.histogram)
+        tv.addWidget(hw)
         self.tabs = QTabWidget()
+        tv.addWidget(self.tabs, 1)
         self.tabs.addTab(self._adjust_tab(), "Adjust")
         self.tabs.addTab(self._curves_tab(), "Curves")
         self.tabs.addTab(self._color_tab(), "Color")
         self.tabs.addTab(self._paste_tab(), "Place")
-        split.addWidget(self.tabs)
-        split.addWidget(self._layers_panel())
+        split.addWidget(top)
+        self.bottom_tabs = QTabWidget()
+        self.bottom_tabs.addTab(self._layers_panel(), "Layers")
+        self.bottom_tabs.addTab(self._history_panel(), "History")
+        split.addWidget(self.bottom_tabs)
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 1)
         split.setSizes([600, 260])
@@ -648,8 +678,7 @@ class MainWindow(QMainWindow):
 
     def _layers_panel(self) -> QWidget:
         w, v = self._panel()
-        v.setContentsMargins(10, 4, 10, 10)
-        v.addWidget(_section("Layers"))
+        v.setContentsMargins(10, 8, 10, 10)
         self.layer_list = QListWidget()
         self.layer_list.itemChanged.connect(self._on_layer_check)
         self.layer_list.currentRowChanged.connect(self._on_layer_selected)
@@ -676,6 +705,18 @@ class MainWindow(QMainWindow):
         v.addLayout(row)
         return w
 
+    def _history_panel(self) -> QWidget:
+        w, v = self._panel()
+        v.setContentsMargins(10, 8, 10, 10)
+        self.history_list = QListWidget()
+        self.history_list.setToolTip("Click a step to go back to it; later steps stay "
+                                     "(greyed) until you make a new edit.")
+        self.history_list.itemClicked.connect(self._on_history_clicked)
+        v.addWidget(self.history_list, 1)
+        v.addWidget(_hint("Steps: layers, crop, rotate. Slider moves on the whole "
+                          "image aren't steps; Reset all undoes them."))
+        return w
+
     # --- menus & shortcuts -------------------------------------------------
 
     def _action(self, menu, text, fn, shortcut=None, doc=True, tip=None) -> QAction:
@@ -696,12 +737,14 @@ class MainWindow(QMainWindow):
         bar = self.menuBar()
         file_m = bar.addMenu("File")
         self._action(file_m, "Open…", self._open, "Ctrl+O", doc=False)
+        self.recent_menu = file_m.addMenu("Open Recent")
+        self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
         self._action(file_m, "Open Project…", self._open_project, "Ctrl+Shift+O", doc=False)
         file_m.addSeparator()
         self._action(file_m, "Save Project", self._save_project, "Ctrl+S",
                      tip="Keep every layer editable (.iedit)")
-        self._action(file_m, "Save Image As…", self._save, "Ctrl+Shift+S",
-                     tip="Render at full resolution")
+        self._action(file_m, "Export…", self._export, "Ctrl+Shift+S",
+                     tip="Format, quality and size — full resolution by default")
         file_m.addSeparator()
         file_m.addAction(self.act_place)
         file_m.addSeparator()
@@ -860,15 +903,14 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"image-editor — {Path(path).name} ({w}×{h})")
         self.lbl_background.setText(f"Background — {Path(path).name}")
         self.status.setText(f"Opened {Path(path).name} · {w}×{h} px · {w * h / 1e6:.1f} MP")
+        self.config.add_recent(path)
+        self._full_cache = None
         return True
 
     def _show_full(self, reset: bool):
         img = self.ctl.render()
-        h0, w0 = self.ctl.doc.base.shape[:2]
-        scale = self.ctl.proxy_scale() or 1.0
-        full_w = round(img.shape[1] / scale) if scale else img.shape[1]
-        self.canvas.set_array(img, reset=reset, full_w=full_w)
-        full_h = round(img.shape[0] / scale) if scale else img.shape[0]
+        full_w, full_h = self.ctl.doc.output_size()
+        self._display(img, reset=reset, full_w=full_w)
         self.lbl_size.setText(f"{full_w} × {full_h} px")
 
     def refresh_from_engine(self):
@@ -880,20 +922,51 @@ class MainWindow(QMainWindow):
         reset = before is None or (before.width(), before.height()) != (img.shape[1], img.shape[0])
         self._show_full(reset=reset)
 
-    def _save(self):
+    def _export(self):
         if self.ctl.doc is None:
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Save Image As", str(self.ctl.path), _OPEN_FILTER)
-        if not path:
+        gen = self.canvas.generation()
+        cached = self._full_cache[1] if self._full_cache and self._full_cache[0] == gen else None
+        self._wait_for_detail()
+        dlg = ExportDialog(self, self.ctl, rendered=cached)
+        if dlg.full is not None and cached is None:
+            self._full_cache = (gen, dlg.full)
+        if dlg.exec() and dlg.exported_path:
+            if dlg.full is not None:
+                self._full_cache = (gen, dlg.full)
+            p = Path(dlg.exported_path)
+            size = p.stat().st_size if p.exists() else 0
+            self.status.setText(f"Exported {p.name} ({size / 1e6:.1f} MB).")
+
+    # --- recent files ------------------------------------------------------
+
+    def _fill_recent_menu(self):
+        m = self.recent_menu
+        m.clear()
+        recent = [r for r in self.config.recent if r]
+        if not recent:
+            a = m.addAction("No recent files")
+            a.setEnabled(False)
             return
-        if Path(path).suffix == "":
-            path += self.ctl.path.suffix
-        self.status.setText("Saving at full resolution…")
-        _process_events()
-        if self.ctl.save(path):
-            self.status.setText(f"Saved {Path(path).name} at full resolution.")
-        else:
-            QMessageBox.warning(self, "image-editor", "Save failed.")
+        for i, path in enumerate(recent):
+            pth = Path(path)
+            a = m.addAction(f"{pth.name}   —   {pth.parent}")
+            a.setEnabled(pth.exists())
+            if i < 9:
+                a.setShortcut(QKeySequence(f"Ctrl+Alt+{i + 1}"))
+            a.triggered.connect(lambda _c=False, p=path: self._open_recent(p))
+        m.addSeparator()
+        m.addAction("Clear Recent", self._clear_recent)
+
+    def _open_recent(self, path: str):
+        ok = (self._load_project_path(path) if path.lower().endswith(".iedit")
+              else self.open_path(path))
+        if not ok:
+            self.config.recent = [r for r in self.config.recent if r != path]
+            self.status.setText(f"Couldn't open {Path(path).name} — removed from Open Recent.")
+
+    def _clear_recent(self):
+        self.config.recent = []
 
     _PROJ_FILTER = "image-editor project (*.iedit)"
 
@@ -917,11 +990,11 @@ class MainWindow(QMainWindow):
         if path:
             self._load_project_path(path)
 
-    def _load_project_path(self, path: str):
+    def _load_project_path(self, path: str) -> bool:
         if not self.ctl.load_project(path):
             QMessageBox.warning(self, "image-editor",
                                 "Could not open the project (is the source image still there?).")
-            return
+            return False
         self._set_enabled(True)
         self._sync_controls_from_ctl()
         self._show_full(reset=True)
@@ -929,6 +1002,9 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"image-editor — {Path(path).name}")
         self.lbl_background.setText(f"Background — {self.ctl.path.name if self.ctl.path else ''}")
         self.status.setText("Project loaded.")
+        self.config.add_recent(path)
+        self._full_cache = None
+        return True
 
     def _sync_controls_from_ctl(self):
         """Push loaded controller state (adjust/film/curves/mode) into the widgets."""
@@ -1361,12 +1437,15 @@ class MainWindow(QMainWindow):
 
     def _run_job(self, work_fn, on_done):
         """Run a heavy (Qt-free) job off-thread; work_fn returns (ok, image)."""
+        self._wait_for_detail()                 # never run two full renders at once
+        if self._worker is not None:
+            self._worker.wait()                 # fully exited before we drop it
         self._set_busy(True)
         self._worker = _RenderWorker(work_fn)
 
         def finished(result):
             if isinstance(result, tuple) and result[1] is not None:
-                self.canvas.set_array(result[1])
+                self._display(result[1])
             self._set_busy(False)
             on_done(result if isinstance(result, tuple) else (False, None))
 
@@ -1410,7 +1489,32 @@ class MainWindow(QMainWindow):
         has = bool(layers)
         self.layer_opacity.setEnabled(has)
         self.btn_del_layer.setEnabled(has)
+        self._refresh_history()
         self._sync_menu_enabled()
+
+    def _refresh_history(self):
+        if not hasattr(self, "history_list"):
+            return
+        self.history_list.blockSignals(True)
+        self.history_list.clear()
+        if self.ctl.doc is not None:
+            done, undone = self.ctl.doc.history()
+            name = self.ctl.path.name if self.ctl.path else "image"
+            for i, label in enumerate([f"Open — {name}"] + done + undone):
+                it = QListWidgetItem(label)
+                if i > len(done):
+                    it.setForeground(self.palette().color(self.palette().ColorRole.PlaceholderText))
+                    f = it.font(); f.setItalic(True); it.setFont(f)
+                self.history_list.addItem(it)
+            self.history_list.setCurrentRow(len(done))
+        self.history_list.blockSignals(False)
+
+    def _on_history_clicked(self, item):
+        if self.ctl.doc is None:
+            return
+        n = self.history_list.row(item)
+        if self.ctl.doc.go_to_history(n):
+            self.refresh_from_engine()
 
     def _on_layer_check(self, item):
         i = self._row_to_index(self.layer_list.row(item))
@@ -1450,7 +1554,44 @@ class MainWindow(QMainWindow):
 
     def _render_preview(self):
         if self.ctl.doc is not None:
-            self.canvas.set_array(self.ctl.render())
+            self._display(self.ctl.render())
+
+    def _display(self, img, reset: bool = False, full_w: int | None = None):
+        """Show a new preview image: canvas + histogram."""
+        self.canvas.set_array(img, reset=reset, full_w=full_w)
+        self.histogram.set_image(img)
+
+    # --- sharp close-up zoom: render full resolution in the background ------
+
+    def _render_detail(self):
+        if self.ctl.doc is None or not self.canvas.needs_detail():
+            return
+        busy = self._worker is not None and self._worker.isRunning()
+        if busy or (self._detail_worker is not None and self._detail_worker.isRunning()):
+            self._detail_again = True          # try again when the current job ends
+            return
+        gen = self.canvas.generation()
+        if self._full_cache and self._full_cache[0] == gen:
+            self.canvas.set_detail(self._full_cache[1], gen)
+            return
+        self.status.setText("Rendering full resolution for this zoom…")
+        if self._detail_worker is not None:
+            self._detail_worker.wait()          # fully exited before we drop it
+        self._detail_worker = _RenderWorker(lambda: self.ctl.render(full=True))
+
+        def done(img, g=gen):
+            if img is not None and self.canvas.set_detail(img, g):
+                self._full_cache = (g, img)
+                self.status.setText("Showing full resolution.")
+            if self._detail_again:
+                self._detail_again = False
+                self._detail_timer.start()
+        self._detail_worker.done.connect(done)
+        self._detail_worker.start()
+
+    def _wait_for_detail(self):
+        if self._detail_worker is not None and self._detail_worker.isRunning():
+            self._detail_worker.wait()
 
     def _reset_controls(self):
         for s in self.sliders.values():

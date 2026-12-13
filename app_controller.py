@@ -234,7 +234,7 @@ class AppController:
         if dw <= 0.01 or dh <= 0.01:
             return
         ex, ey, ew, eh = self.doc.crop_rect or (0.0, 0.0, 1.0, 1.0)
-        self.doc.push_history()
+        self.doc.push_history("Crop")
         self.doc.crop_rect = (ex + dx * ew, ey + dy * eh, dw * ew, dh * eh)
 
     def clear_crop(self):
@@ -547,19 +547,43 @@ class AppController:
 
     # --- save --------------------------------------------------------------
 
-    def save(self, target_path) -> bool:
-        """Render full-res and save atomically, preserving the original mtime."""
+    @staticmethod
+    def encode_params(ext: str, quality: int) -> list:
+        """cv2 encode parameters for a file extension and a 1–100 quality."""
+        ext = ext.lower()
+        if ext in (".jpg", ".jpeg"):
+            return [cv2.IMWRITE_JPEG_QUALITY, int(quality)]
+        if ext == ".webp":
+            return [cv2.IMWRITE_WEBP_QUALITY, int(quality)]
+        if ext == ".png":
+            return [cv2.IMWRITE_PNG_COMPRESSION, 3]
+        return []
+
+    @staticmethod
+    def resized(img: np.ndarray, scale: float) -> np.ndarray:
+        if scale >= 0.999:
+            return img
+        h, w = img.shape[:2]
+        return cv2.resize(img, (max(1, round(w * scale)), max(1, round(h * scale))),
+                          interpolation=cv2.INTER_AREA)
+
+    def encoded_size(self, img: np.ndarray, ext: str, quality: int, scale: float = 1.0) -> int:
+        """Exact byte size the export would have (encoded in memory)."""
+        ok, buf = cv2.imencode(ext, self.resized(img, scale), self.encode_params(ext, quality))
+        return int(buf.size) if ok else 0
+
+    def save(self, target_path, quality: int | None = None, scale: float = 1.0,
+             rendered: np.ndarray | None = None) -> bool:
+        """Render full-res (or use `rendered`) and save atomically, preserving the
+        original file's modification time. `scale` < 1 downsizes the export."""
         if self.doc is None:
             return False
         target_path = Path(target_path)
-        out = self.render(full=True)
+        out = rendered if rendered is not None else self.render(full=True)
+        out = self.resized(out, scale)
 
         ext = target_path.suffix.lower()
-        params = []
-        if ext in (".jpg", ".jpeg"):
-            params = [cv2.IMWRITE_JPEG_QUALITY, int(self.config.jpeg_quality)]
-        elif ext == ".png":
-            params = [cv2.IMWRITE_PNG_COMPRESSION, 3]
+        params = self.encode_params(ext, self.config.jpeg_quality if quality is None else quality)
 
         fd, tmp = tempfile.mkstemp(suffix=ext, dir=str(target_path.parent))
         os.close(fd)

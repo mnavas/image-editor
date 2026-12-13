@@ -54,6 +54,7 @@ class Canvas(QWidget):
     warp_dragged = pyqtSignal(float, float, float, float)   # x0,y0 -> x1,y1
     shape_drawn = pyqtSignal(str, object, object)       # kind, geom, mode or None
     zoom_changed = pyqtSignal(float)                    # percent of FULL resolution
+    detail_wanted = pyqtSignal(int)                     # zoomed past the preview: render full res
     file_dropped = pyqtSignal(str)
 
     def __init__(self, parent=None):
@@ -64,6 +65,8 @@ class Canvas(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAcceptDrops(True)
         self._pixmap: QPixmap | None = None
+        self._detail: QPixmap | None = None    # full-resolution copy for close-up zoom
+        self._gen = 0                          # bumps on every new preview image
         self._full_w = 0                       # full-resolution width, for zoom %
         self._overlay: QPixmap | None = None   # faint tint, only while brushing
         self._sel_contours: list = []          # selection outline, normalised coords
@@ -87,6 +90,8 @@ class Canvas(QWidget):
 
     def set_array(self, img: np.ndarray, reset: bool = False, full_w: int | None = None) -> None:
         self._pixmap = ndarray_to_pixmap(img)
+        self._detail = None                    # stale: the image changed
+        self._gen += 1
         if full_w:
             self._full_w = full_w
         if reset:
@@ -95,8 +100,33 @@ class Canvas(QWidget):
             self.update()
             self._emit_zoom()
 
+    # --- full-resolution detail (sharp close-up zoom) ------------------------
+
+    def generation(self) -> int:
+        return self._gen
+
+    def needs_detail(self) -> bool:
+        """Zoomed in past the preview's own resolution, so it would look soft."""
+        if self._pixmap is None or self._detail is not None:
+            return False
+        if (self._full_w or 0) <= self._pixmap.width() * 1.02:
+            return False                       # the preview already is full resolution
+        return self._draw_rect().width() > self._pixmap.width() * 1.05
+
+    def set_detail(self, img: np.ndarray, gen: int) -> bool:
+        """Install a full-resolution render, if it still matches the preview."""
+        if gen != self._gen or self._pixmap is None:
+            return False
+        self._detail = ndarray_to_pixmap(img)
+        self.update()
+        return True
+
+    def has_detail(self) -> bool:
+        return self._detail is not None
+
     def clear_image(self) -> None:
         self._pixmap = None
+        self._detail = None
         self._overlay = None
         self._sel_contours = []
         self.update()
@@ -180,6 +210,8 @@ class Canvas(QWidget):
     def _emit_zoom(self):
         if self._pixmap is not None:
             self.zoom_changed.emit(self.zoom_percent())
+            if self.needs_detail():
+                self.detail_wanted.emit(self._gen)
 
     def fit(self) -> None:
         self._zoom = 1.0
@@ -271,8 +303,15 @@ class Canvas(QWidget):
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.empty_text)
             return
         rect = self._draw_rect()
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self._zoom < 2.5)
-        p.drawPixmap(rect, self._pixmap, QRectF(self._pixmap.rect()))
+        src = self._detail if self._detail is not None else self._pixmap
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform,
+                        rect.width() < src.width() * 2.5)
+        # draw only the visible part: scaling a whole full-res pixmap is slow
+        vis = rect.intersected(QRectF(self.rect()))
+        if not vis.isEmpty():
+            sx, sy = src.width() / rect.width(), src.height() / rect.height()
+            p.drawPixmap(vis, src, QRectF((vis.x() - rect.x()) * sx, (vis.y() - rect.y()) * sy,
+                                          vis.width() * sx, vis.height() * sy))
         if self._overlay is not None:
             p.drawPixmap(rect, self._overlay, QRectF(self._overlay.rect()))
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)

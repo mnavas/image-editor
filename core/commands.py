@@ -232,7 +232,7 @@ def _run_rotate(doc: Document, p: dict) -> dict:
     direction = str(p.get("direction", "cw")).lower()
     if direction not in ("cw", "ccw"):
         raise ValueError("`direction` must be 'cw' or 'ccw'")
-    doc.push_history()
+    doc.push_history("Rotate right" if direction == "cw" else "Rotate left")
     step = 90 if direction == "cw" else 270
     doc.rotation = (doc.rotation + step) % 360
     if doc.crop_rect is not None:
@@ -254,7 +254,7 @@ def _run_set_crop(doc: Document, p: dict) -> dict:
     x, y, w, h = (_num(p, "x"), _num(p, "y"), _num(p, "w"), _num(p, "h"))
     if w <= 0 or h <= 0:
         raise ValueError("`w` and `h` must be > 0")
-    doc.push_history()
+    doc.push_history("Crop")
     doc.crop_rect = (x, y, w, h)
     return {"crop": doc.crop_rect}
 
@@ -267,7 +267,7 @@ register(CommandSpec(
 
 
 def _run_clear_crop(doc: Document, _p: dict) -> dict:
-    doc.push_history()
+    doc.push_history("Undo all cropping")
     doc.crop_rect = None
     return {"crop": None}
 
@@ -339,7 +339,8 @@ for _aid, _alabel, _aop, _ashort in (
 
 def _run_layer_visible(doc: Document, p: dict) -> dict:
     layer = _layer_at(doc, p)
-    doc.push_history()
+    on = bool(p.get("visible", True))
+    doc.push_history(f"{'Show' if on else 'Hide'} {layer.name or 'layer'}")
     layer.visible = bool(p.get("visible", True))
     return {"index": _int(p, "index"), "visible": layer.visible}
 
@@ -353,7 +354,7 @@ register(CommandSpec(
 
 def _run_layer_opacity(doc: Document, p: dict) -> dict:
     layer = _layer_at(doc, p)
-    doc.push_history()
+    doc.push_history(f"Opacity of {layer.name or 'layer'}")
     layer.opacity = max(0.0, min(1.0, _num(p, "opacity", 1.0)))
     return {"index": _int(p, "index"), "opacity": layer.opacity}
 

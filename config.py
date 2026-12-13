@@ -1,41 +1,42 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 CONFIG_PATH = Path.home() / ".config" / "image-editor" / "config.json"
+MAX_RECENT = 10
 
 
 @dataclass
 class Config:
     last_dir: str = ""            # folder of the last opened/saved image
-    jpeg_quality: int = 95        # default export quality for JPEG
+    jpeg_quality: int = 95        # export quality for JPEG / WebP
     proxy_max_side: int = 2000    # longest side of the live-preview proxy
+    export_format: str = "jpg"    # last format chosen in Export…
+    recent: list = field(default_factory=list)   # recently opened files, newest first
 
     @staticmethod
     def load() -> "Config":
         if CONFIG_PATH.exists():
             try:
                 data = json.loads(CONFIG_PATH.read_text())
-                return Config(
-                    last_dir=data.get("last_dir", ""),
-                    jpeg_quality=data.get("jpeg_quality", 95),
-                    proxy_max_side=data.get("proxy_max_side", 2000),
-                )
+                c = Config()
+                for k in asdict(c):
+                    if k in data:
+                        setattr(c, k, data[k])
+                if not isinstance(c.recent, list):
+                    c.recent = []
+                return c
             except Exception:
                 pass
         return Config()
 
+    def add_recent(self, path) -> None:
+        p = str(Path(path).resolve())
+        self.recent = [p] + [r for r in self.recent if r != p]
+        del self.recent[MAX_RECENT:]
+
     def save(self) -> None:
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(
-            json.dumps(
-                {
-                    "last_dir": self.last_dir,
-                    "jpeg_quality": self.jpeg_quality,
-                    "proxy_max_side": self.proxy_max_side,
-                },
-                indent=2,
-            )
-        )
+        CONFIG_PATH.write_text(json.dumps(asdict(self), indent=2))

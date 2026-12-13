@@ -16,8 +16,9 @@ at native resolution with real quality control.
 
 A Photoshop-style layout in a dark theme: **tools on the left** with one key
 each, a **tool options bar** on top that changes with the tool, the image in the
-middle, **panels on the right** (Adjust / Curves / Color / Place) with **Layers**
-always visible underneath, and a **status bar** with the zoom level and image size.
+middle, **panels on the right** — a live **histogram**, the Adjust / Curves / Color /
+Place tabs, and **Layers / History** underneath — and a **status bar** with the zoom
+level and image size.
 
 | Key | Tool | | Key | Shortcut |
 |---|---|---|---|---|
@@ -29,7 +30,7 @@ always visible underneath, and a **status bar** with the zoom level and image si
 | B | Selection brush (Alt+paint removes) | | Ctrl+= / Ctrl+− | Zoom in / out |
 | C | Crop (Enter applies, Esc cancels) | | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | J | Heal: paint over something to remove it | | Ctrl+S | Save project (.iedit) |
-| R | Reshape (liquify) | | Ctrl+Shift+S | Save image at full resolution |
+| R | Reshape (liquify) | | Ctrl+Shift+S | Export (format, quality, size) |
 | Ctrl+Shift+P | Place another image | | Ctrl+K | Command palette |
 
 While drawing a selection, **Shift** adds, **Alt** subtracts and **Shift+Alt**
@@ -38,7 +39,13 @@ image onto the window to open it; the middle mouse button pans in any tool.
 
 ## What works now
 
-- Open (or drop a file) / zoom / pan; **Save As at full resolution** (JPEG quality / PNG control).
+- Open (or drop a file, or **File → Open Recent**) / zoom / pan.
+- **Export** — JPEG, PNG, TIFF or WebP, quality slider, full resolution or 75 / 50 /
+  25 %, and the **exact file size** before you save (encoded in memory).
+- **Sharp close-ups** — zoom past the preview's resolution and the visible image
+  switches to a full-resolution render (in the background), so 100 % is really 100 %.
+- **Histogram** with clipping warnings, and a **History** panel: click any step to
+  go back to it (crop, rotate, every layer).
 - **Selections:** rectangle, ellipse, lasso and brush, combinable (add / subtract /
   intersect), select all, invert, and AI **Select subject**.
 - Adjustments (whole image **or** brushed selection): exposure, brightness,

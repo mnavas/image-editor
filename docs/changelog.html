@@ -32,6 +32,31 @@ img{max-width:100%}
 <p>Running record of what has actually been built. Newest first.
 See <a href="plan.html">plan.md</a> for the phase roadmap and <a href="analysis.html">analysis.md</a> for the research.</p>
 <hr />
+<h2 id="2026-12-13-later-export-sharp-zoom-histogram-history-recent-files">2026-12-13 (later) — Export, sharp zoom, histogram, history, recent files ✅</h2>
+<ul>
+<li><strong>Export…</strong> (Ctrl+Shift+S, <code>widgets/export_dialog.py</code>) replaces Save Image As:
+  JPEG / PNG / TIFF / WebP, quality 50–100, full resolution or 75 / 50 / 25 %, and
+  the <strong>exact</strong> file size — the full-res render happens once on a worker thread,
+  then each setting re-encodes it in memory. Remembers format and quality
+  (<code>Config.export_format</code>, <code>jpeg_quality</code>). <code>AppController.save()</code> gained
+  <code>quality</code>, <code>scale</code> and <code>rendered</code>.</li>
+<li><strong>Sharp close-up zoom:</strong> when the view shows the preview bigger than its own
+  pixels, the canvas asks for a full-resolution render (debounced, background
+  thread) and draws that instead; any edit drops it until the next pause. Only the
+  visible part of the image is drawn, so big photos stay fast.</li>
+<li><strong>Histogram</strong> (<code>widgets/histogram.py</code>) above the panels: luminance + R/G/B,
+  clipping corners when &gt;0.5 % is pure black / white; updates with every preview.</li>
+<li><strong>History</strong> tab next to Layers: every step named (<code>Document.push_history(label)</code>,
+  <code>history()</code>, <code>go_to_history(n)</code>); click a step to jump there, later steps greyed.</li>
+<li><strong>File → Open Recent</strong> (last 10 photos and projects, Ctrl+Alt+1…9, Clear Recent;
+  missing files are greyed out and dropped if opened). <code>Config</code> now saves every field.</li>
+<li><code>Document.output_size()</code> gives the exact export size without rendering (status
+  bar and Export dialog agree).</li>
+<li>Fixed: closing the window or the Export dialog while a background render was
+  still running could abort the app (a running QThread was destroyed).</li>
+<li>Tests: <code>tests/test_export_history.py</code> (12) — 87 pass.</li>
+</ul>
+<hr />
 <h2 id="2026-12-13-photoshop-style-workspace">2026-12-13 — Photoshop-style workspace ✅</h2>
 <p>The window was one long strip of tabs plus a row of text buttons. Rebuilt it as
 a Photoshop-style workspace (<code>widgets/main_window.py</code> rewritten; the engine,

@@ -41,7 +41,7 @@ final image at native resolution with real quality control.</p>
 <li><strong>Open</strong> a photo.</li>
 <li><strong>Adjust</strong> the whole image, or <strong>draw a selection</strong> and adjust only that part.</li>
 <li><strong>Retouch</strong>: erase distractions or a whole person, reshape/slim, paste something in.</li>
-<li><strong>Save As</strong> at full resolution — or <strong>Save Project</strong> (<code>.iedit</code>) to keep editing later.</li>
+<li><strong>Export</strong> at full resolution — or <strong>Save Project</strong> (<code>.iedit</code>) to keep editing later.</li>
 </ol>
 <p>Everything is non-destructive: your edits stack as layers you can hide, re-opacity,
 delete, or undo, and the original pixels are never thrown away.</p>
@@ -53,8 +53,8 @@ delete, or undo, and the original pixels are never thrown away.</p>
   to use it).</li>
 <li>The <strong>tool options bar</strong> across the top changes with the tool: selection mode,
   brush size, Apply / Cancel and so on.</li>
-<li>The <strong>panels</strong> on the right: <strong>Adjust / Curves / Color / Place</strong> tabs, with
-  <strong>Layers</strong> always visible underneath.</li>
+<li>The <strong>panels</strong> on the right: a <strong>histogram</strong> on top, the <strong>Adjust / Curves /
+  Color / Place</strong> tabs, and <strong>Layers / History</strong> underneath.</li>
 <li>The <strong>status bar</strong> shows tips for the current tool, the image's full size in
   pixels and the zoom level.</li>
 </ul>
@@ -101,16 +101,23 @@ delete, or undo, and the original pixels are never thrown away.</p>
 </tbody>
 </table>
 <p><strong>[</strong> and <strong>]</strong> change the brush size. <strong>Ctrl+0</strong> fits the image on screen,
-<strong>Ctrl+1</strong> shows it at 100 % (one screen pixel per image pixel), <strong>Ctrl+= / Ctrl+−</strong>
+<strong>Ctrl+1</strong> shows it at 100 % (one screen pixel per image pixel). When you zoom in
+past what the fast preview can show, the app renders the full-resolution image in
+the background and swaps it in ("Showing full resolution" in the status bar), so
+close-ups are sharp. <strong>Ctrl+= / Ctrl+−</strong>
 zoom, and the mouse wheel zooms where you point. <strong>Ctrl+K</strong> opens the command
 palette.</p>
 <hr />
 <h2 id="opening-saving">Opening &amp; Saving</h2>
 <ul>
 <li><strong>Open</strong> (Ctrl+O) — pick a photo (JPEG, PNG, TIFF, BMP, WEBP), or drag one onto
-  the window. Paths with accents, ñ, or non-Latin characters work on every platform.</li>
-<li><strong>Save Image As</strong> (Ctrl+Shift+S) — renders the full-resolution result. JPEG saves at your configured
-  quality; PNG/TIFF are lossless.</li>
+  the window. <strong>File → Open Recent</strong> lists your last ten photos and projects
+  (Ctrl+Alt+1 … 9). Paths with accents, ñ, or non-Latin characters work on every platform.</li>
+<li><strong>Export</strong> (Ctrl+Shift+S) — choose <strong>JPEG, PNG, TIFF or WebP</strong>, the <strong>quality</strong>
+  (JPEG / WebP) and the <strong>size</strong> (full resolution by default, or 75 / 50 / 25 % for
+  sharing). The dialog shows the pixel size and the <strong>exact file size</strong> before you
+  save, and remembers your format and quality. The original photo is never
+  overwritten unless you choose its name.</li>
 <li><strong>Save Project</strong> (Ctrl+S) / <strong>Open Project</strong> (<code>.iedit</code>) — stores the whole edit (layers, masks,
   adjustments, curves) next to the source image so you can reopen and refine it.</li>
 </ul>
@@ -220,7 +227,17 @@ a local adjustment, an erase, a reshape, a placed image — with the <strong>new
 top</strong>, above the Background photo. Tick a layer to show or hide it, select it to
 change its <strong>opacity</strong>, or delete it with 🗑. Whole-image sliders, curves, and the film look apply on top and
 aren't listed here.</p>
-<p><strong>Undo / Redo</strong> (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits.</p>
+<p><strong>Undo / Redo</strong> (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits. The
+<strong>History</strong> tab (next to Layers) lists every step by name — click one to jump back
+to it; later steps stay greyed out until you make a new edit, which replaces them.
+Whole-image slider moves aren't history steps (use <strong>Reset all</strong> or double-click a
+slider).</p>
+<h2 id="histogram">Histogram</h2>
+<p>The histogram at the top right shows the brightness spread of the current result:
+shadows on the left, highlights on the right, with the red, green and blue
+channels overlaid. A <strong>red corner</strong> means part of the photo is clipped to pure
+black (left) or pure white (right) — pull Highlights / Shadows or Exposure back
+until it goes away if you want to keep that detail.</p>
 <hr />
 <h2 id="tips">Tips</h2>
 <ul>

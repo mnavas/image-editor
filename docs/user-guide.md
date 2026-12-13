@@ -16,7 +16,7 @@ final image at native resolution with real quality control.
 1. **Open** a photo.
 2. **Adjust** the whole image, or **draw a selection** and adjust only that part.
 3. **Retouch**: erase distractions or a whole person, reshape/slim, paste something in.
-4. **Save As** at full resolution — or **Save Project** (`.iedit`) to keep editing later.
+4. **Export** at full resolution — or **Save Project** (`.iedit`) to keep editing later.
 
 Everything is non-destructive: your edits stack as layers you can hide, re-opacity,
 delete, or undo, and the original pixels are never thrown away.
@@ -31,8 +31,8 @@ The window is laid out like Photoshop, in a dark theme:
   to use it).
 - The **tool options bar** across the top changes with the tool: selection mode,
   brush size, Apply / Cancel and so on.
-- The **panels** on the right: **Adjust / Curves / Color / Place** tabs, with
-  **Layers** always visible underneath.
+- The **panels** on the right: a **histogram** on top, the **Adjust / Curves /
+  Color / Place** tabs, and **Layers / History** underneath.
 - The **status bar** shows tips for the current tool, the image's full size in
   pixels and the zoom level.
 
@@ -48,7 +48,10 @@ The window is laid out like Photoshop, in a dark theme:
 | R | **Reshape** (liquify) |
 
 **[** and **]** change the brush size. **Ctrl+0** fits the image on screen,
-**Ctrl+1** shows it at 100 % (one screen pixel per image pixel), **Ctrl+= / Ctrl+−**
+**Ctrl+1** shows it at 100 % (one screen pixel per image pixel). When you zoom in
+past what the fast preview can show, the app renders the full-resolution image in
+the background and swaps it in ("Showing full resolution" in the status bar), so
+close-ups are sharp. **Ctrl+= / Ctrl+−**
 zoom, and the mouse wheel zooms where you point. **Ctrl+K** opens the command
 palette.
 
@@ -57,9 +60,13 @@ palette.
 ## Opening & Saving
 
 - **Open** (Ctrl+O) — pick a photo (JPEG, PNG, TIFF, BMP, WEBP), or drag one onto
-  the window. Paths with accents, ñ, or non-Latin characters work on every platform.
-- **Save Image As** (Ctrl+Shift+S) — renders the full-resolution result. JPEG saves at your configured
-  quality; PNG/TIFF are lossless.
+  the window. **File → Open Recent** lists your last ten photos and projects
+  (Ctrl+Alt+1 … 9). Paths with accents, ñ, or non-Latin characters work on every platform.
+- **Export** (Ctrl+Shift+S) — choose **JPEG, PNG, TIFF or WebP**, the **quality**
+  (JPEG / WebP) and the **size** (full resolution by default, or 75 / 50 / 25 % for
+  sharing). The dialog shows the pixel size and the **exact file size** before you
+  save, and remembers your format and quality. The original photo is never
+  overwritten unless you choose its name.
 - **Save Project** (Ctrl+S) / **Open Project** (`.iedit`) — stores the whole edit (layers, masks,
   adjustments, curves) next to the source image so you can reopen and refine it.
 
@@ -199,7 +206,19 @@ top**, above the Background photo. Tick a layer to show or hide it, select it to
 change its **opacity**, or delete it with 🗑. Whole-image sliders, curves, and the film look apply on top and
 aren't listed here.
 
-**Undo / Redo** (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits.
+**Undo / Redo** (Ctrl+Z / Ctrl+Shift+Z, Edit menu) step through your edits. The
+**History** tab (next to Layers) lists every step by name — click one to jump back
+to it; later steps stay greyed out until you make a new edit, which replaces them.
+Whole-image slider moves aren't history steps (use **Reset all** or double-click a
+slider).
+
+## Histogram
+
+The histogram at the top right shows the brightness spread of the current result:
+shadows on the left, highlights on the right, with the red, green and blue
+channels overlaid. A **red corner** means part of the photo is clipped to pure
+black (left) or pure white (right) — pull Highlights / Shadows or Exposure back
+until it goes away if you want to keep that detail.
 
 ---
 

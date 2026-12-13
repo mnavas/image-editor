@@ -49,6 +49,9 @@ class Document:
     # undo/redo of the (layers, crop, rotation) triple
     _undo: list = field(default_factory=list, repr=False)
     _redo: list = field(default_factory=list, repr=False)
+    # a name per history step ("Crop", "Erase", …) for the History panel
+    _undo_labels: list = field(default_factory=list, repr=False)
+    _redo_labels: list = field(default_factory=list, repr=False)
 
     # --- geometry ----------------------------------------------------------
 
@@ -72,6 +75,19 @@ class Document:
             out = layer.render_onto(out)
         return out
 
+    def output_size(self) -> tuple[int, int]:
+        """(width, height) of the full-resolution render, without rendering."""
+        h, w = self.base.shape[:2]
+        if self.rotation % 180 == 90:
+            w, h = h, w
+        if self.crop_rect is not None:
+            x, y, cw, ch = self.crop_rect
+            x0, y0 = max(0, int(x * w)), max(0, int(y * h))
+            x1, y1 = min(w, int((x + cw) * w)), min(h, int((y + ch) * h))
+            if x1 > x0 and y1 > y0:
+                return x1 - x0, y1 - y0
+        return w, h
+
     def proxy_scale(self, max_side: int) -> float:
         """Scale factor so the base's longest side is <= max_side."""
         h, w = self.base.shape[:2]
@@ -86,16 +102,20 @@ class Document:
     def _restore(self, snap):
         self.layers, self.crop_rect, self.rotation = snap
 
-    def push_history(self):
-        """Call BEFORE a mutating change so it can be undone."""
+    def push_history(self, label: str = "Edit"):
+        """Call BEFORE a mutating change so it can be undone. `label` names the
+        step in the History panel."""
         self._undo.append(self._snapshot())
+        self._undo_labels.append(label)
         self._redo.clear()
+        self._redo_labels.clear()
 
     def undo(self) -> bool:
         if not self._undo:
             return False
         self._redo.append(self._snapshot())
         self._restore(self._undo.pop())
+        self._redo_labels.append(self._undo_labels.pop() if self._undo_labels else "Edit")
         return True
 
     def redo(self) -> bool:
@@ -103,14 +123,32 @@ class Document:
             return False
         self._undo.append(self._snapshot())
         self._restore(self._redo.pop())
+        self._undo_labels.append(self._redo_labels.pop() if self._redo_labels else "Edit")
         return True
 
+    def history(self) -> tuple[list[str], list[str]]:
+        """(done, undone) step names, oldest first; `undone` in redo order.
+        Entries pushed straight onto the stacks without a name show as "Edit"."""
+        def names(stack, labels):
+            labels = labels[-len(stack):] if stack else []
+            return ["Edit"] * (len(stack) - len(labels)) + labels
+        return names(self._undo, self._undo_labels), names(self._redo, self._redo_labels)[::-1]
+
+    def go_to_history(self, n_done: int) -> bool:
+        """Undo / redo until exactly `n_done` steps are applied."""
+        changed = False
+        while len(self._undo) > n_done and self.undo():
+            changed = True
+        while len(self._undo) < n_done and self.redo():
+            changed = True
+        return changed
+
     def add_layer(self, layer: Layer) -> Layer:
-        self.push_history()
+        self.push_history(layer.name or layer.kind.replace("_", " ").capitalize())
         self.layers.append(layer)
         return layer
 
     def remove_layer(self, layer: Layer):
         if layer in self.layers:
-            self.push_history()
+            self.push_history(f"Delete {layer.name or 'layer'}")
             self.layers.remove(layer)

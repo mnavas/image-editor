@@ -49,7 +49,7 @@ local work, then finish. Small, deliberate moves beat big ones.
 ### 7 · Finish
 - **Vignette** ≈ +15 to +25 to gently draw the eye to the centre.
 - **Sharpen** last, modestly. Optionally a little **Film grain** for a filmic feel.
-- **Save As** at full resolution (JPEG at high quality, or PNG/TIFF for lossless).
+- **Export** (Ctrl+Shift+S) at full resolution (JPEG at quality 90–95, or PNG/TIFF for lossless) — the dialog shows the exact file size first.
 
 ---
 

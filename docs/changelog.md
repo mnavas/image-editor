@@ -5,6 +5,32 @@ See [plan.md](plan.md) for the phase roadmap and [analysis.md](analysis.md) for 
 
 ---
 
+## 2026-12-13 (later) — Export, sharp zoom, histogram, history, recent files ✅
+
+- **Export…** (Ctrl+Shift+S, `widgets/export_dialog.py`) replaces Save Image As:
+  JPEG / PNG / TIFF / WebP, quality 50–100, full resolution or 75 / 50 / 25 %, and
+  the **exact** file size — the full-res render happens once on a worker thread,
+  then each setting re-encodes it in memory. Remembers format and quality
+  (`Config.export_format`, `jpeg_quality`). `AppController.save()` gained
+  `quality`, `scale` and `rendered`.
+- **Sharp close-up zoom:** when the view shows the preview bigger than its own
+  pixels, the canvas asks for a full-resolution render (debounced, background
+  thread) and draws that instead; any edit drops it until the next pause. Only the
+  visible part of the image is drawn, so big photos stay fast.
+- **Histogram** (`widgets/histogram.py`) above the panels: luminance + R/G/B,
+  clipping corners when >0.5 % is pure black / white; updates with every preview.
+- **History** tab next to Layers: every step named (`Document.push_history(label)`,
+  `history()`, `go_to_history(n)`); click a step to jump there, later steps greyed.
+- **File → Open Recent** (last 10 photos and projects, Ctrl+Alt+1…9, Clear Recent;
+  missing files are greyed out and dropped if opened). `Config` now saves every field.
+- `Document.output_size()` gives the exact export size without rendering (status
+  bar and Export dialog agree).
+- Fixed: closing the window or the Export dialog while a background render was
+  still running could abort the app (a running QThread was destroyed).
+- Tests: `tests/test_export_history.py` (12) — 87 pass.
+
+---
+
 ## 2026-12-13 — Photoshop-style workspace ✅
 
 The window was one long strip of tabs plus a row of text buttons. Rebuilt it as
