@@ -164,7 +164,7 @@ def test_heal_brush_erases_on_release(win, monkeypatch):
     win._set_tool("heal")
     win.heal_slider.setValue(5)
     _drag(win, (0.4, 0.4), (0.6, 0.6))
-    win._worker.wait(5000)
+    assert called, "heal ran"
     srcs = called["sources"]
     assert len(srcs) == 1 and abs(srcs[0].radius - 0.05) < 1e-9   # only the heal stroke
     assert win.ctl.brush_radius == 0.03                           # selection brush size kept

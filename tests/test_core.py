@@ -455,3 +455,35 @@ def test_sam_person_removal_end_to_end():
     out = ctl.render(full=True)
     # the solid figure colour at body centre must be gone
     assert tuple(int(v) for v in out[380, 220]) != (90, 90, 40)
+
+
+def test_effect_cache_is_shared_by_layer_copies_and_sees_small_edits():
+    """Undo/redo restore deep copies of layers; they must reuse the expensive
+    fill, while any change to the image underneath must not."""
+    import copy
+    from core import layers as L
+    from core.layers import Layer
+    from core.mask import Mask, RectShape
+    L.clear_effect_cache()
+    calls = []
+    orig = Layer._expensive_effect
+
+    def counting(self, base):
+        calls.append(1)
+        return orig(self, base)
+
+    Layer._expensive_effect = counting
+    try:
+        base = np.full((60, 80, 3), 120, np.uint8)
+        lay = Layer(kind="heal", name="Erase", params={"engine": "classical"},
+                    mask=Mask(sources=[RectShape(0.4, 0.4, 0.2, 0.2)]))
+        lay.render_onto(base)
+        copy.deepcopy(lay).render_onto(base)          # an undo snapshot
+        assert len(calls) == 1
+        base2 = base.copy()
+        base2[1, 1, 0] = 121                          # a one-pixel edit underneath
+        lay.render_onto(base2)
+        assert len(calls) == 2
+    finally:
+        Layer._expensive_effect = orig
+        L.clear_effect_cache()

@@ -13,9 +13,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from PyQt6.QtCore import QSize, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import QEventLoop, QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
+    QApplication,
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
     QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
@@ -29,6 +30,7 @@ from core import commands
 from core.film_luts import FILM_SIMS
 from widgets import theme, tool_icons
 from widgets.agent_toast import AgentToast
+from widgets.busy import BusyOverlay
 from widgets.canvas import Canvas
 from widgets.command_palette import CommandPalette
 from widgets.curve_editor import CurveEditor
@@ -83,6 +85,22 @@ class _RenderWorker(QThread):
             self.done.emit(self._fn())
         except Exception:
             self.done.emit(None)
+
+
+class _Task(QThread):
+    """Runs a callable off the main thread and keeps its result or exception."""
+
+    def __init__(self, fn):
+        super().__init__()
+        self._fn = fn
+        self.result = None
+        self.error: BaseException | None = None
+
+    def run(self):
+        try:
+            self.result = self._fn()
+        except BaseException as e:                     # re-raised on the main thread
+            self.error = e
 
 
 class _Slider(QSlider):
@@ -218,6 +236,9 @@ class MainWindow(QMainWindow):
         self._preview_timer.timeout.connect(self._render_preview)
 
         self._worker = None
+        self._busy = False                      # a slow step is running (see _await)
+        self._ai_warm = False                   # an AI model has run this session
+        self._busy_overlay = BusyOverlay(self.canvas)
         self._build_status_bar()
         self._build_tool_bar()
         self._build_options_bar()
@@ -908,19 +929,20 @@ class MainWindow(QMainWindow):
         return True
 
     def _show_full(self, reset: bool):
-        img = self.ctl.render()
+        img = self._await(self.ctl.render, "Updating the image…")
+        if img is None:
+            return
         full_w, full_h = self.ctl.doc.output_size()
         self._display(img, reset=reset, full_w=full_w)
         self.lbl_size.setText(f"{full_w} × {full_h} px")
+        self._shown_size = (full_w, full_h)
 
     def refresh_from_engine(self):
         """Repaint after the engine mutated the document (menu action or bridge).
-        Keeps the zoom unless the image's shape changed (crop / rotate)."""
+        Keeps the zoom unless the image's size changed (crop / rotate)."""
         self._refresh_layers()
-        before = self.canvas._pixmap.size() if self.canvas.has_image() else None
-        img = self.ctl.render()
-        reset = before is None or (before.width(), before.height()) != (img.shape[1], img.shape[0])
-        self._show_full(reset=reset)
+        before = getattr(self, "_shown_size", None) if self.canvas.has_image() else None
+        self._show_full(reset=before != self.ctl.doc.output_size())
 
     def _export(self):
         if self.ctl.doc is None:
@@ -1319,10 +1341,14 @@ class MainWindow(QMainWindow):
             return
         self.canvas.set_overlay(None)
         self._refresh_layers()
-        engine = "LaMa AI" if self.ctl.lama_available() else "classical"
-        self.status.setText(f"Filling in the background ({engine})…")
-        self._run_job(lambda: (True, self.ctl.render()),
-                      lambda _ok: self.status.setText("Erased. Ctrl+Z to undo."))
+        ai = self.ctl.lama_available()
+        label = "Filling in the background with AI…" if ai else "Filling in the background…"
+        self.status.setText(label)
+
+        def done(_res):
+            self._ai_warm = self._ai_warm or ai
+            self.status.setText("Erased. Ctrl+Z to undo.")
+        self._run_job(lambda: (True, self.ctl.render()), done, self._first_time(label, ai))
 
     def _remove_person(self):
         if not self._has_selection():
@@ -1344,7 +1370,14 @@ class MainWindow(QMainWindow):
             self._refresh_layers()
             self.status.setText("Person removed. Ctrl+Z to undo." if res[0]
                                 else "Couldn't find a person — try a bigger, rougher selection.")
-        self._run_job(work, done)
+        self._run_job(work, done, self._first_time("Finding the person and filling in the background…", True))
+        self._ai_warm = True
+
+    def _first_time(self, label: str, ai: bool) -> str:
+        """The first AI step of a session also loads the model, so it takes longer."""
+        if ai and not self._ai_warm:
+            return label + "\nFirst time this session, so it also loads the AI model."
+        return label
 
     def _select_subject(self):
         if not self._has_selection():
@@ -1363,7 +1396,7 @@ class MainWindow(QMainWindow):
             self._selection_changed()
             self.status.setText("Subject selected — now erase it, or adjust it (Apply to: Selection)."
                                 if res[0] else "No subject found — try a bigger selection.")
-        self._run_job(work, done)
+        self._run_job(work, done, "Finding the subject…")
 
     # ======================================================================
     # Place (paste)
@@ -1435,26 +1468,70 @@ class MainWindow(QMainWindow):
     # Background jobs (heavy ML ops)
     # ======================================================================
 
-    def _run_job(self, work_fn, on_done):
-        """Run a heavy (Qt-free) job off-thread; work_fn returns (ok, image)."""
-        self._wait_for_detail()                 # never run two full renders at once
-        if self._worker is not None:
-            self._worker.wait()                 # fully exited before we drop it
-        self._set_busy(True)
-        self._worker = _RenderWorker(work_fn)
+    def _run_job(self, work_fn, on_done, label: str = "Working…"):
+        """Run a heavy (Qt-free) job; work_fn returns (ok, image)."""
+        try:
+            result = self._await(work_fn, label, delay_ms=0)
+        except Exception as e:                  # keep the app alive, say what happened
+            self.status.setText(f"That didn't work: {e}")
+            result = None
+        if isinstance(result, tuple) and result[1] is not None:
+            self._display(result[1])
+        on_done(result if isinstance(result, tuple) else (False, None))
 
-        def finished(result):
-            if isinstance(result, tuple) and result[1] is not None:
-                self._display(result[1])
-            self._set_busy(False)
-            on_done(result if isinstance(result, tuple) else (False, None))
+    def _await(self, fn, label: str = "Working…", delay_ms: int = 250):
+        """Run `fn` on a worker thread and return its result, while the window
+        keeps repainting — so the desktop never flags it as "not responding".
 
-        self._worker.done.connect(finished)
-        self._worker.start()
+        If it takes longer than `delay_ms`, a spinner with `label` covers the
+        canvas and the cursor turns busy. Clicks and keys are held back until it
+        finishes (then delivered), so nothing can change the photo mid-render.
+        Exceptions from `fn` are re-raised here.
+        """
+        if self._busy:                          # already inside a slow step
+            return fn()
+        if self._detail_worker is not None and self._detail_worker.isRunning():
+            # never run two full renders at once — let the zoom render finish first
+            self._busy = True
+            self._wait_thread(self._detail_worker, "Finishing the full-resolution view…", 0)
+            self._busy = False
+        self._busy = True
+        try:
+            task = _Task(fn)
+            self._worker = task
+            self._wait_thread(task, label, delay_ms)
+            if task.error is not None:
+                raise task.error
+            return task.result
+        finally:
+            self._busy = False
 
-    def _set_busy(self, busy):
-        self.setCursor(Qt.CursorShape.WaitCursor if busy else Qt.CursorShape.ArrowCursor)
-        self.centralWidget().setEnabled(not busy)
+    def _wait_thread(self, thread: QThread, label: str, delay_ms: int):
+        loop = QEventLoop()
+        thread.finished.connect(loop.quit)
+        show = QTimer()
+        show.setSingleShot(True)
+        show.timeout.connect(lambda: self._set_busy(True, label))
+        if delay_ms <= 0:
+            self._set_busy(True, label)
+        else:
+            show.start(delay_ms)
+        if not thread.isRunning() and not thread.isFinished():
+            thread.start()
+        if not thread.isFinished():
+            loop.exec(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        thread.wait()
+        show.stop()
+        self._set_busy(False)
+
+    def _set_busy(self, busy: bool, label: str = ""):
+        if busy:
+            if not self._busy_overlay.isVisible():
+                QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            self._busy_overlay.start(label)
+        elif self._busy_overlay.isVisible():
+            self._busy_overlay.stop()
+            QApplication.restoreOverrideCursor()
 
     # ======================================================================
     # Layers
@@ -1553,8 +1630,14 @@ class MainWindow(QMainWindow):
     # ======================================================================
 
     def _render_preview(self):
-        if self.ctl.doc is not None:
-            self._display(self.ctl.render())
+        if self.ctl.doc is None:
+            return
+        if self._busy:                          # mid slow step: try again right after
+            self._preview_timer.start()
+            return
+        img = self._await(self.ctl.render, "Updating the image…")
+        if img is not None:
+            self._display(img)
 
     def _display(self, img, reset: bool = False, full_w: int | None = None):
         """Show a new preview image: canvas + histogram."""
@@ -1566,8 +1649,7 @@ class MainWindow(QMainWindow):
     def _render_detail(self):
         if self.ctl.doc is None or not self.canvas.needs_detail():
             return
-        busy = self._worker is not None and self._worker.isRunning()
-        if busy or (self._detail_worker is not None and self._detail_worker.isRunning()):
+        if self._busy or (self._detail_worker is not None and self._detail_worker.isRunning()):
             self._detail_again = True          # try again when the current job ends
             return
         gen = self.canvas.generation()
@@ -1591,7 +1673,7 @@ class MainWindow(QMainWindow):
 
     def _wait_for_detail(self):
         if self._detail_worker is not None and self._detail_worker.isRunning():
-            self._detail_worker.wait()
+            self._await(lambda: self._detail_worker.wait(), "Finishing the full-resolution view…")
 
     def _reset_controls(self):
         for s in self.sliders.values():

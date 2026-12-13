@@ -7,6 +7,8 @@ by the same code path (a global adjustment is just a layer with no mask).
 """
 from __future__ import annotations
 
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -15,9 +17,43 @@ from . import blend, ops
 from .mask import Mask
 
 
+# Shared cache for expensive effects (AI erase, paste blending, warps), keyed by
+# everything the result depends on: the incoming image, the layer kind, its
+# params and its mask. Shared — not per layer — so undo / redo / History, which
+# restore *copies* of layers, reuse fills that were already computed instead of
+# running the AI again. Bounded by total size; least-recently-used goes first.
+_EFFECT_CACHE: "OrderedDict[tuple, np.ndarray]" = OrderedDict()
+EFFECT_CACHE_BYTES = 600 * 1024 * 1024
+_CACHE_LOCK = threading.Lock()                 # renders run on worker threads
+
+
+def _cache_get(key):
+    with _CACHE_LOCK:
+        img = _EFFECT_CACHE.get(key)
+        if img is not None:
+            _EFFECT_CACHE.move_to_end(key)
+        return img
+
+
+def _cache_put(key, img: np.ndarray) -> None:
+    with _CACHE_LOCK:
+        _EFFECT_CACHE[key] = img
+        _EFFECT_CACHE.move_to_end(key)
+        total = sum(v.nbytes for v in _EFFECT_CACHE.values())
+        while total > EFFECT_CACHE_BYTES and len(_EFFECT_CACHE) > 1:
+            _, old = _EFFECT_CACHE.popitem(last=False)
+            total -= old.nbytes
+
+
+def clear_effect_cache() -> None:
+    with _CACHE_LOCK:
+        _EFFECT_CACHE.clear()
+
+
 def _base_signature(base: np.ndarray) -> tuple:
-    """Cheap, stable fingerprint of an image for caching (shape + subsample)."""
-    return (base.shape, hash(base[::41, ::41].tobytes()))
+    """Fingerprint of the WHOLE image (every pixel), so any edit underneath —
+    however small — gives a different key and never reuses a stale fill."""
+    return (base.shape, hash(np.ascontiguousarray(base).tobytes()))
 
 
 @dataclass
@@ -44,11 +80,11 @@ class Layer:
             return out
         if self.kind in ("heal", "paste", "warp"):
             sig = (_base_signature(base), self.kind, repr(self.params), repr(self.mask))
-            if sig not in self._cache:
-                if len(self._cache) >= 4:      # keep a few (proxy + full res, etc.)
-                    self._cache.pop(next(iter(self._cache)))
-                self._cache[sig] = self._expensive_effect(base)
-            return self._cache[sig]
+            hit = _cache_get(sig)
+            if hit is None:
+                hit = self._expensive_effect(base)
+                _cache_put(sig, hit)
+            return hit
         if self.kind == "pixel":
             # params["rgba"] pre-placed at full canvas size (BGR), params["alpha"] HxW
             return self.params.get("rgba", base)

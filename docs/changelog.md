@@ -5,6 +5,31 @@ See [plan.md](plan.md) for the phase roadmap and [analysis.md](analysis.md) for 
 
 ---
 
+## 2026-12-14 — No more "not responding" ✅
+
+Slow steps (AI erase, and re-rendering AI fills after a crop / rotate / undo /
+layer toggle) ran on the main thread, so GNOME showed "not responding".
+
+- **Every slow step now runs on a worker thread** (`MainWindow._await`): the
+  event loop keeps going (user input is held back and delivered afterwards, so
+  nothing changes the photo mid-render), and after 250 ms a **spinner** with
+  what's happening covers the canvas (`widgets/busy.py`) and the cursor turns
+  busy. Previews, crops, rotations, undo / redo, History jumps and AI jobs all go
+  through it. Measured on a 3840×2160 photo: longest UI stall 30–40 ms during
+  9–18 s steps (306 ms once while the AI model loads).
+- **Undo / redo / History reuse AI fills** instead of recomputing: the cache for
+  expensive effects is shared (`core/layers.py`), keyed by the full image
+  content + layer params + mask, LRU-bounded to 600 MB. Undo of a crop after two
+  AI erases: 18 s → 0.1 s. (Crop / rotate still recompute the fill for the new
+  framing.)
+- The image fingerprint now hashes every pixel (it sampled every 41st, so a tiny
+  edit underneath could reuse a stale fill).
+- Errors in a background job show in the status bar instead of silently failing.
+- `refresh_from_engine` no longer renders twice.
+- Tests: `tests/test_busy.py` (6), cache test in `test_core.py` — 94 pass.
+
+---
+
 ## 2026-12-13 (later) — Export, sharp zoom, histogram, history, recent files ✅
 
 - **Export…** (Ctrl+Shift+S, `widgets/export_dialog.py`) replaces Save Image As:
