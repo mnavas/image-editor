@@ -1,6 +1,8 @@
 # Installation Guide
 
-## Prerequisites
+## Prerequisites (Linux, or by hand)
+
+On Windows and macOS you can skip this: go to [Windows](#windows-10-or-11) or [macOS](#macos-13-or-newer).
 
 - **Python 3.11 or newer** — [python.org/downloads](https://www.python.org/downloads/)
 - **pip** (bundled with Python 3.11+)
@@ -80,36 +82,35 @@ update-desktop-database ~/.local/share/applications/
 
 ---
 
-## macOS
+## Windows 10 or 11
 
-```bash
-git clone https://github.com/mnavas/image-editor.git
-cd image-editor
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python main.py
-```
+1. [Download the ZIP](https://github.com/mnavas/image-editor/archive/refs/heads/main.zip), right-click it, choose **Extract All**, and put the folder where it can stay.
+2. Double-click **install.bat**. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+3. Open **Image Editor** from the Start menu.
 
-The `launch.sh` launcher works on macOS too.
 
 ---
 
-## Windows
+## macOS 13 or newer
 
-Open **PowerShell** or **Command Prompt**:
+In Terminal:
 
-```powershell
-git clone https://github.com/mnavas/image-editor.git
-cd image-editor
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
+```bash
+curl -fsSL https://github.com/mnavas/image-editor/archive/main.tar.gz | tar xz && bash image-editor-main/install.command
 ```
 
-> `launch.sh` is a Bash script — on Windows launch with `python main.py` (or run
-> it from Git Bash / WSL).
+Then press ⌘ Space, type **Image Editor** and press Return.
+
+
+---
+
+## Good to know (Windows and macOS)
+
+On Windows and Mac the installer brings its own Python and keeps everything inside
+this folder (`.tools` and `.venv`). To update, do the same steps again. To take the icon away,
+run `install.bat --remove` or `bash install.command --remove`; then delete the folder.
+
+To see what went wrong if the app doesn't open, look at `.tools/last-start.log`.
 
 ---
 

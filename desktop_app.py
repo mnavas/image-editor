@@ -98,8 +98,7 @@ def install() -> int:
     elif MAC:
         for path, args in icons().items():
             bundle(path, args)
-        say(f"\nDone. Open {NAME} from Launchpad or Spotlight; it is in the Applications\n"
-            "folder of your home folder.")
+        say(f"\nDone. To open it, press Command-Space, type {NAME} and press Return.")
     say("Keep this folder where it is: the app runs from it. If you move it, run the\n"
         "installer again. To update, download the new version over it and do the same.")
     return 0

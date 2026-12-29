@@ -82,12 +82,38 @@ image onto the window to open it; the middle mouse button pans in any tool.
 
 - Stable-Diffusion replace/outpaint, text-prompt looks, RAW/HEIC, batch (Phase 8).
 
-## Install as an app (Linux / GNOME)
+## Install
+
+**Windows 10 or 11**
+
+1. [Download the ZIP](https://github.com/mnavas/image-editor/archive/refs/heads/main.zip), right-click it, choose **Extract All**, and put the folder where it can stay.
+2. Double-click **install.bat**. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+3. Open **Image Editor** from the Start menu.
+
+**Mac**
+
+In Terminal:
 
 ```bash
-./install-desktop.sh            # adds "Image Editor" to your app grid (sets up .venv if needed)
-./install-desktop.sh --remove   # removes it again
+curl -fsSL https://github.com/mnavas/image-editor/archive/main.tar.gz | tar xz && bash image-editor-main/install.command
 ```
+
+Then press ⌘ Space, type **Image Editor** and press Return.
+
+**Linux**
+
+```bash
+git clone https://github.com/mnavas/image-editor.git
+cd image-editor
+./install-desktop.sh
+```
+
+On Windows and Mac the installer brings its own Python and keeps everything inside
+this folder (`.tools` and `.venv`). To update, do the same steps again. To take the icon away,
+run `install.bat --remove` or `bash install.command --remove`; then delete the folder.
+Intel Macs get everything except the AI tools (PyTorch is no longer made for them).
+
+`./install-desktop.sh --remove` removes it on Linux.
 
 `launch.sh` checks the Python environment on every start and rebuilds it with
 `./setup-venv.sh` if it is missing or broken (for example after a system Python

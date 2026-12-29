@@ -29,7 +29,8 @@ img{max-width:100%}
 </style></head><body>
 <div class="topbar"><a class="brand" href="../index.html">🎨 image-editor</a><a href="../index.html">Home</a><a href="user-guide.html">User Guide</a><a href="pro-guide.html">Pro Guide</a><a href="installation.html" class="active" >Install</a><a href="architecture.html">Architecture</a><a href="analysis.html">Analysis</a><a href="plan.html">Plan</a><a href="changelog.html">Changelog</a><a href="https://mnavas.github.io/">Developer</a></div>
 <main><h1 id="installation-guide">Installation Guide</h1>
-<h2 id="prerequisites">Prerequisites</h2>
+<h2 id="prerequisites-linux-or-by-hand">Prerequisites (Linux, or by hand)</h2>
+<p>On Windows and macOS you can skip this: go to <a href="#windows-10-or-11">Windows</a> or <a href="#macos-13-or-newer">macOS</a>.</p>
 <ul>
 <li><strong>Python 3.11 or newer</strong> — <a href="https://www.python.org/downloads/">python.org/downloads</a></li>
 <li><strong>pip</strong> (bundled with Python 3.11+)</li>
@@ -88,29 +89,24 @@ chmod +x /absolute/path/to/image-editor/launch.sh
 update-desktop-database ~/.local/share/applications/
 </code></pre>
 <hr />
-<h2 id="macos">macOS</h2>
-<pre><code class="language-bash">git clone https://github.com/mnavas/image-editor.git
-cd image-editor
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python main.py
-</code></pre>
-<p>The <code>launch.sh</code> launcher works on macOS too.</p>
+<h2 id="windows-10-or-11">Windows 10 or 11</h2>
+<ol>
+<li><a href="https://github.com/mnavas/image-editor/archive/refs/heads/main.zip">Download the ZIP</a>, right-click it, choose <strong>Extract All</strong>, and put the folder where it can stay.</li>
+<li>Double-click <strong>install.bat</strong>. If Windows says it protected your PC, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li>Open <strong>Image Editor</strong> from the Start menu.</li>
+</ol>
 <hr />
-<h2 id="windows">Windows</h2>
-<p>Open <strong>PowerShell</strong> or <strong>Command Prompt</strong>:</p>
-<pre><code class="language-powershell">git clone https://github.com/mnavas/image-editor.git
-cd image-editor
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
+<h2 id="macos-13-or-newer">macOS 13 or newer</h2>
+<p>In Terminal:</p>
+<pre><code class="language-bash">curl -fsSL https://github.com/mnavas/image-editor/archive/main.tar.gz | tar xz &amp;&amp; bash image-editor-main/install.command
 </code></pre>
-<blockquote>
-<p><code>launch.sh</code> is a Bash script — on Windows launch with <code>python main.py</code> (or run
-it from Git Bash / WSL).</p>
-</blockquote>
+<p>Then press ⌘ Space, type <strong>Image Editor</strong> and press Return.</p>
+<hr />
+<h2 id="good-to-know-windows-and-macos">Good to know (Windows and macOS)</h2>
+<p>On Windows and Mac the installer brings its own Python and keeps everything inside
+this folder (<code>.tools</code> and <code>.venv</code>). To update, do the same steps again. To take the icon away,
+run <code>install.bat --remove</code> or <code>bash install.command --remove</code>; then delete the folder.</p>
+<p>To see what went wrong if the app doesn't open, look at <code>.tools/last-start.log</code>.</p>
 <hr />
 <h2 id="core-dependencies">Core dependencies</h2>
 <p>All are in <code>requirements.txt</code> — CPU-only, no account, no internet needed:</p>
