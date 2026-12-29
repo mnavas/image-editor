@@ -5,6 +5,7 @@ Run: QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests
 import os
 import sys
 import tempfile
+import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -50,13 +51,6 @@ def win(app):
     yield w
     w._wait_for_detail()
     w.close()
-
-
-def _wait(app, worker):
-    if worker is not None:
-        worker.wait(20000)
-    for _ in range(5):
-        app.processEvents()
 
 
 # --- export ---------------------------------------------------------------
@@ -135,6 +129,15 @@ def test_new_edit_after_going_back_drops_the_redo_steps(app, win):
 
 # --- sharp zoom -----------------------------------------------------------
 
+def _wait_for_sharp_view(app, win, seconds=20):
+    """On a slow machine a queued preview refresh can drop the first full-resolution
+    render; the window then asks for it again by itself, so wait for the result."""
+    end = time.monotonic() + seconds
+    while not win.canvas.has_detail() and time.monotonic() < end:
+        app.processEvents()
+        time.sleep(0.01)
+
+
 def test_zooming_past_the_preview_loads_full_resolution(app, win):
     win.config.proxy_max_side = 1000                        # wider than the canvas
     assert win.open_path(win.ctl.path)
@@ -144,14 +147,14 @@ def test_zooming_past_the_preview_loads_full_resolution(app, win):
     win.canvas.actual_pixels()                              # 100 % of the 1200 px photo
     assert win.canvas.needs_detail()
     win._render_detail()
-    _wait(app, win._detail_worker)
+    _wait_for_sharp_view(app, win)
     assert win.canvas.has_detail() and win.canvas._detail.width() == 1200
     # an edit replaces the preview → the detail is stale and is dropped
     win.sliders["exposure"].setValue(30)
     win._render_preview()
     assert not win.canvas.has_detail()
     win._render_detail()
-    _wait(app, win._detail_worker)
+    _wait_for_sharp_view(app, win)
     assert win.canvas.has_detail()
 
 
