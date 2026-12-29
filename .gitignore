@@ -5,3 +5,6 @@ __pycache__/
 models/
 *.onnx
 *.pth
+
+# what the Windows/Mac installer downloads
+.tools/

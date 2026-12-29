@@ -160,7 +160,7 @@ def save(ctl, path) -> bool:
 
 def load(ctl, path) -> bool:
     """Populate `ctl` from an `.iedit` file. Returns False if the source is missing."""
-    data = json.loads(Path(path).read_text())
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not ctl.open(data.get("source", "")):
         return False
     doc = ctl.doc

@@ -1,0 +1,89 @@
+# Installs the app the way a new user does on Windows and macOS, opens it from
+# its icon, takes a picture of the screen, and runs the tests there.
+name: Windows and Mac
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "**.html", "**.jpg", "**.png"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  install:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    env:
+      PYTHONUTF8: "0"      # what people's computers have
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: install.bat
+
+      - name: Install (Mac)
+        if: runner.os == 'macOS'
+        run: bash install.command
+
+      - name: Open it from the Start menu (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Image Editor.lnk"
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$pwd\screen.png")
+          if (Test-Path .tools\last-start.log) { Get-Content .tools\last-start.log }
+          $p = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*desktop_app.py*" }
+          $p | Select-Object ProcessId, CommandLine | Format-List
+          if (-not $p) { throw "The app is not running" }
+          $p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+      - name: Open it from Applications (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          open "$HOME/Applications/Image Editor.app"
+          sleep 25
+          screencapture -x screen.png || true
+          cat .tools/last-start.log || true
+          pgrep -fl "desktop_app.py"
+          pkill -f "desktop_app.py" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-${{ matrix.os }}
+          path: screen.png
+
+      - name: Tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          export PATH="$PATH:$PWD/.tools"
+          if [ "$RUNNER_OS" = "Windows" ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
+          .tools/uv pip install -q --python "$PY" pytest
+          "$PY" -m pytest -q
+
+      - name: Remove the icon (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call install.bat --remove
+          if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Image Editor.lnk" exit /b 1
+
+      - name: Remove the icon (Mac)
+        if: runner.os == 'macOS'
+        run: bash install.command --remove && test ! -e "$HOME/Applications/Image Editor.app"

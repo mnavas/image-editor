@@ -20,7 +20,7 @@ class Config:
     def load() -> "Config":
         if CONFIG_PATH.exists():
             try:
-                data = json.loads(CONFIG_PATH.read_text())
+                data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
                 c = Config()
                 for k in asdict(c):
                     if k in data:
@@ -39,4 +39,4 @@ class Config:
 
     def save(self) -> None:
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(json.dumps(asdict(self), indent=2))
+        CONFIG_PATH.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")

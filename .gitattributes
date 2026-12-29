@@ -1,0 +1,5 @@
+# Line endings each system needs, whatever git is set to on the computer.
+*.sh        text eol=lf
+*.command   text eol=lf
+*.py        text eol=lf
+*.bat       text eol=crlf
